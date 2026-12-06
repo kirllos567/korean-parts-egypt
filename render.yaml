@@ -1,8 +1,8 @@
-# Render Blueprint: one web service, one managed PostgreSQL database, one disk for uploads.
+# Render Blueprint (STAGING, branch "development"): one web service, one PostgreSQL database, one disk for uploads.
 # These are PAID plans. Render shows the price before anything is created.
 services:
   - type: web
-    name: korean-parts-egypt
+    name: korean-parts-staging
     runtime: docker
     plan: 0.5c-512mb
     region: frankfurt
@@ -20,7 +20,7 @@ services:
         generateValue: true
       - key: DATABASE_URL
         fromDatabase:
-          name: korean-parts-db
+          name: korean-parts-staging-db
           property: connectionString
       - key: UPLOAD_DIR
         value: /var/data/uploads
@@ -30,7 +30,7 @@ services:
         value: CF-Connecting-IP
 
 databases:
-  - name: korean-parts-db
+  - name: korean-parts-staging-db
     plan: 0.1c-256mb
     region: frankfurt
     diskSizeGB: 1
