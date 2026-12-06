@@ -1,0 +1,16 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block panel %}
+<div class="head"><h1>{{ t('import_report') }} #{{ r.id }} — {{ t('imp_' ~ r.status) }}</h1><a class="btn ghost" href="{{ url_for('admin.import_report', import_id=r.id) }}">{{ t('download_report') }}</a></div>
+<p><bdi dir="ltr">{{ r.filename }}</bdi></p>
+<div class="stats">{% for key, n in [('rows_total', r.total), ('created', r.created), ('updated', r.updated), ('unchanged', r.unchanged), ('skipped', r.skipped), ('errors', r.errors)] %}<div><small>{{ t(key) }}</small><strong>{{ n }}</strong></div>{% endfor %}</div>
+{% if r.status == 'previewed' %}
+<p class="note warn">{{ t('preview_note') }}{% if r.overwrite_manual %} {{ t('import_overwrite') }}.{% endif %}</p>
+<form method="post" class="inline">{{ csrf() }}<button class="btn red" name="decision" value="commit">{{ t('commit_import') }}</button><button class="btn ghost" name="decision" value="cancel">{{ t('cancel') }}</button></form>
+{% endif %}
+<p class="chips"><a href="{{ url_for('admin.import_detail', import_id=r.id) }}">{{ t('all_rows') }}</a><a href="{{ url_for('admin.import_detail', import_id=r.id, show='problems') }}">{{ t('problem_rows') }}</a></p>
+<div class="table"><table><thead><tr><th>{{ t('row') }}</th><th>{{ t('sku') }}</th><th>{{ t('manufacturer') }}</th><th>{{ t('products') }}</th><th>{{ t('price') }}</th><th>{{ t('result') }}</th></tr></thead><tbody>
+{% for x in rows %}<tr><td>{{ x.row_no }}</td><td><bdi dir="ltr">{{ x.code }}</bdi></td><td><bdi>{{ x.manufacturer }}</bdi></td><td dir="auto">{{ x.name }}</td><td><bdi dir="ltr">{{ x.price }}</bdi></td><td>{{ t('row_' ~ x.action) }}{% if x.details %}<br><small>{{ x.details }}</small>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6">{{ t('no_results') }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

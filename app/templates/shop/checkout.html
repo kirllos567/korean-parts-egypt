@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field, csrf %}
+{% block title %}{{ t('checkout') }} | {{ setting('store_name') }}{% endblock %}
+{% block main %}
+<section class="wrap section">
+  <h1>{{ t('checkout') }}</h1>
+  {% if saved|length > 1 %}<p class="chips">{% for a in saved %}<a href="{{ url_for('checkout.checkout', address=a.id) }}">{{ a.label or a.city }}</a>{% endfor %}</p>{% endif %}
+  <form method="post" class="split wide">{{ csrf() }}<input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    <div class="form">
+      {{ field('full_name', t('full_name'), form.get('full_name'), required=true, extra='autocomplete="name"') }}
+      <div class="two">{{ field('phone', t('phone'), form.get('phone'), 'tel', true, 'dir="ltr" autocomplete="tel"') }}
+      {{ field('email', t('email_optional'), form.get('email'), 'email', extra='dir="ltr" autocomplete="email"') }}
+      <label class="field"><span>{{ t('governorate') }} *</span><select name="governorate_code" required data-recalculate><option value="">{{ t('choose') }}</option>{% for gv in governorates %}<option value="{{ gv.code }}" {% if form.get('governorate_code') == gv.code %}selected{% endif %}>{{ pick(gv, 'name') }}</option>{% endfor %}</select></label>
+      {{ field('city', t('city'), form.get('city'), required=true) }}</div>
+      {{ field('address', t('address'), form.get('address'), required=true, extra='autocomplete="street-address"') }}
+      {{ field('notes', t('notes'), form.get('notes'), 'textarea') }}
+      <fieldset><legend>{{ t('payment_method') }}</legend>
+        {% for m in methods %}<label class="pay"><input type="radio" name="method" value="{{ m.code }}" required {% if form.get('method') == m.code or loop.first %}checked{% endif %}><span><strong>{{ pick(m, 'name') }}</strong><small>{{ pick(m, 'instructions') }}</small></span></label>
+        {% else %}<p class="note warn">{{ t('no_payment_methods') }}</p>{% endfor %}
+      </fieldset>
+    </div>
+    <aside class="panel">
+      <h2>{{ t('order_summary') }}</h2>
+      {% for l in q.lines %}<p class="sum-line"><span>{{ l.qty }} × {{ pick(l.product, 'name') }}</span><span>{{ money(l.total) }}</span></p>{% endfor %}
+      <dl class="totals"><dt>{{ t('subtotal') }}</dt><dd>{{ money(q.subtotal) }}</dd>
+        {% if q.discount %}<dt>{{ t('discount') }}</dt><dd>- {{ money(q.discount) }}</dd>{% endif %}
+        <dt>{{ t('shipping_fee') }}</dt><dd>{{ money(q.shipping) }}</dd>
+        <dt class="grand">{{ t('total') if q.shipping is not none else t('total_before_ship') }}</dt><dd class="grand">{{ money(q.total) }}</dd></dl>
+      <noscript><button class="btn ghost block" name="recalculate" value="1" formnovalidate>{{ t('update') }}</button></noscript>
+      <button class="btn red block" {% if not methods %}disabled{% endif %}>{{ t('place_order') }}</button>
+      <p class="small"><a href="{{ url_for('shop.info', slug='terms') }}">{{ t('page_terms') }}</a> · <a href="{{ url_for('shop.info', slug='returns') }}">{{ t('page_returns') }}</a></p>
+    </aside>
+  </form>
+</section>
+{% endblock %}

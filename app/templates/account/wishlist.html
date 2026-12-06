@@ -1,0 +1,6 @@
+{% extends "account/layout.html" %}
+{% from "partials/macros.html" import card, csrf %}
+{% block panel %}
+<div class="grid">{% for p in products %}<div>{{ card(p) }}<form method="post">{{ csrf() }}<input type="hidden" name="product_id" value="{{ p.id }}"><button class="link" name="remove" value="1">{{ t('remove') }}</button></form></div>{% endfor %}</div>
+{% if not products %}<p class="empty">{{ t('no_results') }}</p>{% endif %}
+{% endblock %}

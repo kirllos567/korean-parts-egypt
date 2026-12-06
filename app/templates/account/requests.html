@@ -1,0 +1,6 @@
+{% extends "account/layout.html" %}
+{% block panel %}
+<p><a class="btn" href="{{ url_for('shop.service_request', kind='compatibility') }}">{{ t('confirm_fit') }}</a></p>
+{% for r in rows %}<div class="panel"><p><strong><bdi dir="ltr">{{ r.number }}</bdi></strong> · {{ t('request_kind_' ~ r.kind) }} · {{ t('request_status_' ~ r.status) }}</p><p class="prose">{{ r.part_needed }}</p>{% if r.reply %}<p class="note">{{ t('reply') }}: {{ r.reply }}</p>{% endif %}</div>{% else %}<p class="empty">{{ t('no_results') }}</p>{% endfor %}
+{% for q in quotes %}<div class="panel row"><p>{{ t('quotation') }} <bdi dir="ltr">{{ q.number }}</bdi> — {{ money(q.amount) }} · {{ t('quote_' ~ q.status) }}</p><a class="btn" href="{{ url_for('shop.quote', token=q.token) }}">{{ t('view') }}</a></div>{% endfor %}
+{% endblock %}

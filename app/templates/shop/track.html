@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field, csrf %}
+{% block title %}{{ t('track_order') }} | {{ setting('store_name') }}{% endblock %}
+{% block main %}
+<section class="wrap section">
+  <h1>{{ t('track_order') }}</h1><p>{{ t('track_help') }}</p>
+  <form method="post" class="form narrow start">{{ csrf() }}
+    {{ field('number', t('order_number'), request.form.get('number'), required=true, extra='dir="ltr"') }}
+    {{ field('phone', t('phone'), request.form.get('phone'), 'tel', true, 'dir="ltr"') }}
+    <button class="btn red">{{ t('search') }}</button></form>
+  {% if order %}<p class="ordernum">{{ t('order_number') }}: <bdi dir="ltr">{{ order.number }}</bdi></p>{% include "partials/order.html" %}{% endif %}
+</section>
+{% endblock %}

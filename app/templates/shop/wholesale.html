@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field, csrf, icon %}
+{% block title %}{{ t('ws_title') }} | {{ setting('store_name') }}{% endblock %}
+{% block description %}{{ t('ws_text') }}{% endblock %}
+{% block main %}
+<section class="dark section"><div class="wrap narrow"><h1>{{ t('ws_title') }}</h1><p>{{ t('ws_text') }}</p>
+  {% if wa_link() %}<a class="btn wa" href="{{ wa_link(t('wa_wholesale')) }}" target="_blank" rel="noopener">{{ icon('whatsapp') }} {{ t('sales_whatsapp') }}</a>{% else %}<a class="btn outline" href="{{ url_for('shop.contact') }}">{{ t('contact') }}</a>{% endif %}</div></section>
+<section class="wrap section split">
+  <div>
+    <h2>{{ t('ws_apply') }}</h2>
+    {% if not g.user %}<p class="note">{{ t('ws_login_first') }}</p><a class="btn" href="{{ url_for('account.login', next=request.path) }}">{{ t('login') }}</a> <a class="btn ghost" href="{{ url_for('account.register', next=request.path) }}">{{ t('register') }}</a>
+    {% elif application and application.status != 'rejected' %}<p class="note">{{ t('ws_status') }}: <strong>{{ t(application.status) }}</strong></p>
+    {% else %}
+    {% if application %}<p class="note warn">{{ t('ws_status') }}: {{ t('rejected') }}</p>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="form">{{ csrf() }}
+      {{ field('business_name', t('business_name'), request.form.get('business_name'), required=true) }}
+      <label class="field"><span>{{ t('business_type') }}</span><select name="business_type">{% for k in types %}<option value="{{ k }}">{{ t(k) }}</option>{% endfor %}</select></label>
+      <label class="field"><span>{{ t('governorate') }}</span><select name="governorate_code" required>{% for gv in governorates %}<option value="{{ gv.code }}">{{ pick(gv, 'name') }}</option>{% endfor %}</select></label>
+      {{ field('address', t('address'), request.form.get('address'), required=true) }}
+      {{ field('phone', t('phone'), request.form.get('phone') or g.user.phone, 'tel', true, 'dir="ltr"') }}
+      {{ field('tax_id', t('tax_id'), request.form.get('tax_id')) }}
+      <label class="field"><span>{{ t('documents') }}</span><input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+      {{ field('notes', t('notes'), request.form.get('notes'), 'textarea') }}
+      <button class="btn red">{{ t('submit') }}</button>
+    </form>
+    {% endif %}
+  </div>
+  <div>
+    <h2>{{ t('bulk_title') }}</h2>
+    <form method="post" action="{{ url_for('shop.service_request') }}" enctype="multipart/form-data" class="form">{{ csrf() }}
+      <input type="hidden" name="kind" value="bulk">
+      <label class="field"><span>{{ t('bulk_help') }}</span><textarea name="part_needed" rows="8" required dir="ltr" placeholder="26300-35505  20"></textarea></label>
+      {{ field('full_name', t('business_name'), g.user.full_name if g.user else '') }}
+      {{ field('phone', t('phone'), g.user.phone if g.user else '', 'tel', true, 'dir="ltr"') }}
+      <label class="field"><span>{{ t('attachments') }}</span><input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+      <button class="btn">{{ t('request_kind_quote') }}</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

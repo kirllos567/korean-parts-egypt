@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, badges, icon %}
+{% block title %}{{ t('cart') }} | {{ setting('store_name') }}{% endblock %}
+{% block main %}
+<section class="wrap section">
+  <h1>{{ t('cart') }}</h1>
+  {% if not q.lines %}<div class="empty"><p>{{ t('cart_empty') if published else t('prices_not_published') }}</p><a class="btn" href="{{ url_for('shop.catalog_page') }}">{{ t('catalog') }}</a></div>
+  {% else %}
+  <form method="post" action="{{ url_for('checkout.update') }}" class="split wide">{{ csrf() }}
+    <div>
+      {% for l in q.lines %}
+      <div class="line">
+        <div class="line-img">{% if l.product.image %}<img src="{{ l.product.image }}" alt="">{% else %}{{ icon('part') }}{% endif %}</div>
+        <div class="line-body"><a href="{{ url_for('shop.product', slug=l.product.slug) }}"><strong>{{ pick(l.product, 'name') }}</strong></a>
+          <p class="tags">{{ badges(l.product) }}</p>
+          {% if l.product.oem_number %}<p class="partno"><span>OEM</span> <bdi dir="ltr">{{ l.product.oem_number }}</bdi></p>{% endif %}
+          <p>{{ money(l.product.unit_price) }}</p></div>
+        <div class="line-qty"><input type="number" name="qty_{{ l.product.id }}" value="{{ l.qty }}" min="0" max="{{ l.product.max_qty }}" aria-label="{{ t('quantity') }}">
+          <strong>{{ money(l.total) }}</strong><button class="link" name="remove" value="{{ l.product.id }}">{{ t('remove') }}</button></div>
+      </div>
+      {% endfor %}
+      <button class="btn ghost">{{ t('update') }}</button>
+    </div>
+    <aside class="panel">
+      <h2>{{ t('order_summary') }}</h2>
+      <label class="field"><span>{{ t('coupon') }}</span><input name="coupon" value="{{ session.coupon or '' }}" dir="ltr"></label>
+      <button class="btn ghost block" name="apply_coupon" value="1">{{ t('apply') }}</button>
+      <dl class="totals"><dt>{{ t('subtotal') }}</dt><dd>{{ money(q.subtotal) }}</dd>
+        {% if q.discount %}<dt>{{ t('discount') }}</dt><dd>- {{ money(q.discount) }}</dd>{% endif %}
+        <dt class="grand">{{ t('total_before_ship') }}</dt><dd class="grand">{{ money(q.total) }}</dd></dl>
+      <a class="btn red block" href="{{ url_for('checkout.checkout') }}">{{ t('checkout') }}</a>
+    </aside>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

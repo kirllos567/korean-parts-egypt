@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import grid, badges, stock, price, csrf, icon %}
+{% block title %}{{ pick(p, 'name') }}{% if p.oem_number %} {{ p.oem_number }}{% endif %} | {{ setting('store_name') }}{% endblock %}
+{% block description %}{{ (pick(p, 'description') or pick(p, 'name'))[:155] }}{% endblock %}
+{% block head %}
+{% if images %}<meta property="og:image" content="{{ images[0].url if images[0].url.startswith('https') else absolute ~ images[0].url }}">{% endif %}
+{% if p.is_sample %}<meta name="robots" content="noindex">{% else %}
+{% set ld = {"@context": "https://schema.org", "@type": "Product", "name": pick(p, 'name'), "sku": p.sku,
+ "brand": {"@type": "Brand", "name": p.manufacturer}, "image": images|map(attribute='url')|list} %}
+{% if p.oem_number %}{% set _ = ld.update({"mpn": p.oem_number}) %}{% endif %}
+{% if p.unit_price is not none %}
+  {% set offer = {"@type": "Offer", "priceCurrency": "EGP", "price": (p.sale_price if p.sale_price is not none else p.price)|string, "url": absolute ~ request.path} %}
+  {% set _ = offer.update({"availability": "https://schema.org/InStock"}) %}
+  {% set _ = ld.update({"offers": offer}) %}
+{% endif %}
+<script type="application/ld+json">{{ ld|tojson }}</script>
+{% endif %}
+{% endblock %}
+{% block main %}
+<section class="wrap section">
+  <p class="crumbs"><a href="{{ url_for('shop.catalog_page') }}">{{ t('catalog') }}</a> / <a href="{{ url_for('shop.catalog_page', category=p.category_slug) }}">{{ pick(p, 'category') }}</a></p>
+  {% if p.is_sample %}<p class="note warn">{{ t('sample_note') }}</p>{% endif %}
+  <div class="pdp">
+    <div class="gallery">
+      <div class="gallery-main">{% if images %}<img id="main-image" src="{{ images[0].url }}" alt="{{ pick(p, 'name') }}">{% else %}{{ icon('part') }}{% endif %}</div>
+      {% if images|length > 1 %}<div class="thumbs">{% for im in images %}<button type="button" data-image="{{ im.url }}" aria-label="{{ t('images') }} {{ loop.index }}"><img src="{{ im.url }}" alt="" loading="lazy"></button>{% endfor %}</div>{% endif %}
+    </div>
+    <div>
+      <p class="tags">{{ badges(p) }}</p>
+      <h1>{{ pick(p, 'name') }}</h1>
+      {% for n in numbers if n.kind == 'primary' %}<p class="partno big"><span>OEM</span> <bdi dir="ltr">{{ n.number }}</bdi></p>{% endfor %}
+      <p class="partno big"><span>{{ t('sku') }}</span> <bdi dir="ltr">{{ p.sku }}</bdi></p>
+      {{ price(p, true) }}
+      <p>{{ stock(p) }}</p>
+      {% if p.purchasable %}
+      <form method="post" action="{{ url_for('checkout.add') }}" class="buy">{{ csrf() }}<input type="hidden" name="product_id" value="{{ p.id }}">
+        <input type="number" name="qty" value="1" min="1" max="{{ p.max_qty }}" aria-label="{{ t('quantity') }}">
+        <button class="btn red">{{ t('add_cart') }}</button><button class="btn" name="buy_now" value="1">{{ t('buy_now') }}</button></form>
+      {% else %}<p><a class="btn red" href="{{ url_for('shop.service_request', kind='quote', product=p.id) }}">{{ t('ask_us') }}</a></p>
+      {% endif %}
+      <div class="secondary">
+        <form method="post" action="{{ url_for('account.wishlist') }}">{{ csrf() }}<input type="hidden" name="product_id" value="{{ p.id }}"><input type="hidden" name="next" value="{{ request.path }}"><button class="btn ghost">{{ t('add_wishlist') }}</button></form>
+        <a class="btn ghost" href="{{ url_for('shop.service_request', kind='compatibility', product=p.id) }}">{{ t('confirm_fit') }}</a>
+        {% set message = [t('wa_product'), pick(p, 'name'), t('sku') ~ ': ' ~ p.sku, p.manufacturer, absolute ~ request.path]|join('\n') %}
+        {% if wa_link() %}<a class="btn wa" href="{{ wa_link(message) }}" target="_blank" rel="noopener">{{ icon('whatsapp') }} {{ t('ask_whatsapp') }}</a>{% endif %}
+      </div>
+      <dl class="specs">
+        <dt>{{ t('sku') }}</dt><dd><bdi dir="ltr">{{ p.sku }}</bdi></dd>
+        <dt>{{ t('manufacturer') }}</dt><dd><bdi>{{ p.manufacturer }}</bdi></dd>
+        <dt>{{ t('origin') }}</dt><dd>{{ p.origin_country or t('not_stated') }}</dd>
+        <dt>{{ t('brand') }}</dt><dd>{{ pick(p, 'brand') or t('not_stated') }}</dd>
+        <dt>{{ t('category') }}</dt><dd>{{ pick(p, 'category') }}</dd>
+        <dt>{{ t('condition') }}</dt><dd>{{ t(p.condition) }}</dd>
+        <dt>{{ t('authenticity') }}</dt><dd>{{ t(p.authenticity) }}</dd>
+        <dt>{{ t('shipping_info') }}</dt><dd>{{ pick(p, 'shipping') or t('shipping_default') }}</dd>
+        <dt>{{ t('warranty') }}</dt><dd>{{ pick(p, 'warranty') or t('warranty_none') }}</dd>
+      </dl>
+    </div>
+  </div>
+  {% if pick(p, 'description') %}<h2>{{ t('description') }}</h2><p class="prose">{{ pick(p, 'description') }}</p>{% endif %}
+  {% if numbers|length > 1 %}<h2>{{ t('alt_numbers') }}</h2><ul class="numbers">{% for n in numbers if n.kind != 'primary' %}<li><bdi dir="ltr">{{ n.number }}</bdi> <span class="muted">{{ t('kind_' ~ n.kind) }}</span></li>{% endfor %}</ul>{% endif %}
+  <h2>{{ t('compatibility') }}</h2>
+  {% if fitment %}{% include "partials/fitment.html" %}{% else %}<p class="note">{{ t('compat_none') }}</p>{% endif %}
+  <h2 id="reviews">{{ t('reviews') }}</h2>
+  {% for r in reviews %}<blockquote><p class="stars">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</p><p>{{ r.body }}</p><footer>{{ r.full_name.split()[0] }}</footer></blockquote>{% else %}<p class="muted">{{ t('no_reviews') }}</p>{% endfor %}
+  {% if can_review %}<form method="post" action="{{ url_for('shop.review', slug=p.slug) }}" class="form narrow">{{ csrf() }}<h3>{{ t('write_review') }}</h3>
+    <label class="field"><span>{{ t('rating') }}</span><select name="rating">{% for n in [5,4,3,2,1] %}<option>{{ n }}</option>{% endfor %}</select></label>
+    <label class="field"><span>{{ t('message') }}</span><textarea name="body" required maxlength="1500"></textarea></label><button class="btn">{{ t('submit') }}</button></form>
+  {% else %}<p class="small muted">{{ t('review_rule') }}</p>{% endif %}
+</section>
+{% if related %}<section class="wrap section"><h2>{{ t('related') }}</h2>{{ grid(related) }}</section>{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "account/layout.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block panel %}
+{% for v in rows %}<div class="panel row"><div><strong>{{ pick(v, 'brand') }} {{ pick(v, 'model') }}</strong><p><bdi dir="ltr">{{ v.year_from }}–{{ v.year_to or '' }} · {{ v.engine }}</bdi> · {{ t(v.fuel) }}</p></div>
+<a class="btn" href="{{ url_for('shop.catalog_page', vehicle=v.id) }}">{{ t('show_parts') }}</a><form method="post">{{ csrf() }}<button class="btn ghost" name="delete" value="{{ v.id }}">{{ t('delete') }}</button></form></div>
+{% else %}<div class="empty"><a class="btn" href="{{ url_for('shop.vehicle') }}">{{ t('vehicle_finder') }}</a></div>{% endfor %}
+{% endblock %}

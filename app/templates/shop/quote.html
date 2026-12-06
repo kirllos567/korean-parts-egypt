@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block main %}
+<section class="wrap section narrow">
+  <h1>{{ t('quotation') }} <bdi dir="ltr">{{ q.number }}</bdi></h1>
+  <div class="panel"><p class="prose">{{ q.details }}</p><p class="price big">{{ money(q.amount) }}</p>
+  {% if q.valid_until %}<p>{{ t('valid_until') }}: <bdi dir="ltr">{{ q.valid_until }}</bdi></p>{% endif %}
+  <p>{{ t('status') }}: <strong>{{ t('quote_' ~ q.status) }}</strong></p>
+  {% if expired %}<p class="note warn">{{ t('quote_expired') }}</p>
+  {% elif q.status == 'sent' %}<form method="post" class="inline">{{ csrf() }}<button class="btn red" name="answer" value="accept">{{ t('accept') }}</button><button class="btn ghost" name="answer" value="decline">{{ t('decline') }}</button></form>{% endif %}
+  </div>
+</section>
+{% endblock %}

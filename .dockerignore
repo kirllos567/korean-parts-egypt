@@ -1,0 +1,10 @@
+.env
+.env.*
+.git
+var/
+**/__pycache__
+**/*.pyc
+.pytest_cache/
+tests/
+# Private stock list: upload it through the admin panel, never bake it into the image.
+data/*.xlsx

@@ -1,0 +1,8 @@
+{% extends "admin/layout.html" %}
+{% block panel %}
+<h1>{{ t('requests') }}</h1>
+<div class="table"><table><thead><tr><th>{{ t('number') }}</th><th>{{ t('request_type') }}</th><th>VIN</th><th>{{ t('phone') }}</th><th>{{ t('status') }}</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{{ url_for('admin.request_detail', rid=r.id) }}"><bdi dir="ltr">{{ r.number }}</bdi></a></td><td>{{ t('request_kind_' ~ r.kind) }}</td><td><bdi dir="ltr">{{ r.vin or '—' }}</bdi></td><td><bdi dir="ltr">{{ r.phone }}</bdi></td><td>{{ t('request_status_' ~ r.status) }}</td></tr>
+{% else %}<tr><td colspan="5">{{ t('no_results') }}</td></tr>{% endfor %}</tbody></table></div>
+<h2>{{ t('contact') }}</h2>{% for m in messages %}<div class="panel"><strong>{{ m.name }}</strong> · <bdi dir="ltr">{{ m.phone }}</bdi><p>{{ m.message }}</p></div>{% else %}<p class="muted">{{ t('no_results') }}</p>{% endfor %}
+{% endblock %}

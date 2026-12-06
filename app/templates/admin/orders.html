@@ -1,0 +1,9 @@
+{% extends "admin/layout.html" %}
+{% block panel %}
+<div class="head"><h1>{{ t('orders') }}</h1><a class="btn ghost" href="{{ url_for('admin.orders_export', q=q, status=status) }}">{{ t('export_csv') }}</a></div>
+<form class="inline"><input name="q" value="{{ q }}" aria-label="{{ t('search') }}"><select name="status" aria-label="{{ t('status') }}"><option value="">{{ t('any') }}</option>{% for s in statuses %}<option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ t(s) }}</option>{% endfor %}</select><button class="btn ghost">{{ t('search') }}</button></form>
+<div class="table"><table><thead><tr><th>{{ t('order_number') }}</th><th>{{ t('date') }}</th><th>{{ t('customer') }}</th><th>{{ t('status') }}</th><th>{{ t('payment_status') }}</th><th>{{ t('total') }}</th></tr></thead><tbody>
+{% for o in rows %}<tr><td><a href="{{ url_for('admin.order_detail', oid=o.id) }}"><bdi dir="ltr">{{ o.number }}</bdi></a></td><td><bdi dir="ltr">{{ o.created_at.date() }}</bdi></td><td>{{ o.full_name }}<br><bdi dir="ltr">{{ o.phone }}</bdi></td><td>{{ t(o.status) }}</td><td>{{ t(o.payment_status) }}</td><td>{{ money(o.total) }}</td></tr>
+{% else %}<tr><td colspan="6">{{ t('no_results') }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="pager">{% if page > 1 %}<a href="{{ page_url(page=page-1) }}">{{ t('prev') }}</a>{% endif %}{% if more %}<a href="{{ page_url(page=page+1) }}">{{ t('next') }}</a>{% endif %}</p>
+{% endblock %}

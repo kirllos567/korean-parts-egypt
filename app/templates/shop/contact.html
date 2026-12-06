@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field, csrf, icon %}
+{% block title %}{{ t('contact') }} | {{ setting('store_name') }}{% endblock %}
+{% block main %}
+<section class="wrap section split">
+  <div><h1>{{ t('contact') }}</h1><p>{{ t('wa_text') }}</p>
+    {% if wa_link() %}<p>{% for key in ('wa_availability','wa_quote','wa_delivery','wa_vin','wa_wholesale') %}<a class="btn ghost" href="{{ wa_link(t(key)) }}" target="_blank" rel="noopener">{{ icon('whatsapp') }} {{ t(key) }}</a> {% endfor %}</p>{% endif %}
+    {% if g.settings.phone %}<p>{{ t('phone') }}: <a href="tel:{{ g.settings.phone }}"><bdi dir="ltr">{{ g.settings.phone }}</bdi></a></p>{% endif %}
+    {% if g.settings.email %}<p>{{ t('email') }}: <a href="mailto:{{ g.settings.email }}">{{ g.settings.email }}</a></p>{% endif %}
+    {% if setting('address') %}<p>{{ t('address') }}: {{ setting('address') }}</p>{% endif %}</div>
+  <form method="post" class="form">{{ csrf() }}
+    {{ field('name', t('full_name'), request.form.get('name'), required=true) }}
+    {{ field('phone', t('phone'), request.form.get('phone'), 'tel', true, 'dir="ltr"') }}
+    {{ field('message', t('message'), request.form.get('message'), 'textarea', true) }}
+    <button class="btn red">{{ t('submit') }}</button></form>
+</section>
+{% endblock %}

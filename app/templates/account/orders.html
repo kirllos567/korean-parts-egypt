@@ -1,0 +1,6 @@
+{% extends "account/layout.html" %}
+{% block panel %}
+{% if orders %}<div class="table"><table><thead><tr><th>{{ t('order_number') }}</th><th>{{ t('date') }}</th><th>{{ t('status') }}</th><th>{{ t('total') }}</th></tr></thead><tbody>
+{% for o in orders %}<tr><td><a href="{{ url_for('account.order', number=o.number) }}"><bdi dir="ltr">{{ o.number }}</bdi></a></td><td><bdi dir="ltr">{{ o.created_at.date() }}</bdi></td><td>{{ t(o.status) }}</td><td>{{ money(o.total) }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">{{ t('no_orders') }}</p>{% endif %}
+{% endblock %}

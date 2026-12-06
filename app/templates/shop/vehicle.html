@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import grid, csrf %}
+{% block title %}{{ t('vehicle_finder') }}{% if model %} — {{ pick(brand, 'name') }} {{ pick(model, 'name') }}{% endif %} | {{ setting('store_name') }}{% endblock %}
+{% block main %}
+<section class="wrap section">
+  <h1>{{ t('vehicle_finder') }}</h1>
+  <form method="get" class="selector">
+    <label class="field"><span>1. {{ t('brand') }}</span><select name="brand" data-autosubmit data-reset="model,year,generation,engine,fuel,transmission"><option value="">{{ t('choose') }}</option>{% for b in brands %}<option value="{{ b.slug }}" {% if brand and brand.id == b.id %}selected{% endif %}>{{ pick(b, 'name') }}</option>{% endfor %}</select></label>
+    {% if brand %}<label class="field"><span>2. {{ t('model') }}</span><select name="model" data-autosubmit data-reset="year,generation,engine,fuel,transmission"><option value="">{{ t('choose') }}</option>{% for m in models %}<option value="{{ m.id }}" {% if model and model.id == m.id %}selected{% endif %}>{{ pick(m, 'name') }}</option>{% endfor %}</select></label>{% endif %}
+    {% if model and years %}<label class="field"><span>3. {{ t('year') }}</span><select name="year" data-autosubmit data-reset="generation,engine,fuel,transmission"><option value="">{{ t('choose') }}</option>{% for y in years %}<option {% if year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>{% endif %}
+    {% for field, options, value in steps %}<label class="field"><span>{{ loop.index + 3 }}. {{ t(field) }}</span><select name="{{ field }}" data-autosubmit><option value="">{{ t('choose') }}</option>{% for o in options %}<option value="{{ o }}" {% if o == value %}selected{% endif %}>{{ t(o) if field in ('fuel','transmission') else o }}</option>{% endfor %}</select></label>{% endfor %}
+    <noscript><button class="btn">{{ t('next') }}</button></noscript>
+    {% if not complete %}<button class="btn">{{ t('next') }}</button>{% endif %}
+  </form>
+  {% if model and (not has_variants or (complete and not products)) %}
+    <p><a class="btn ghost" href="{{ url_for('shop.catalog_page', q=model.name_ar) }}">{{ t('search_names_for') }} {{ pick(model, 'name') }}</a><br><small class="muted">{{ t('search_names_note') }}</small></p>
+  {% endif %}
+  {% if model and not has_variants %}
+    <div class="empty"><p>{{ t('no_vehicle_data') }}</p><a class="btn red" href="{{ url_for('shop.service_request', kind='vin', brand=pick(brand,'name'), model=pick(model,'name')) }}">{{ t('vin_request') }}</a></div>
+  {% endif %}
+  {% if complete %}
+    <div class="vehicle-bar"><strong>{{ pick(brand, 'name') }} {{ pick(model, 'name') }} <bdi>{{ year }}</bdi> — <bdi dir="ltr">{{ matches[0].engine }}</bdi></strong>
+      {% if matches|length == 1 and g.user %}<form method="post" action="{{ url_for('shop.save_vehicle') }}">{{ csrf() }}<input type="hidden" name="vehicle_id" value="{{ matches[0].id }}"><button class="btn ghost">{{ t('save_vehicle') }}</button></form>
+      {% elif not g.user %}<a class="btn ghost" href="{{ url_for('account.login', next=request.full_path) }}">{{ t('save_vehicle') }}</a>{% endif %}</div>
+    {% if products %}<p class="note">{{ t('fitment_note') }}</p>{{ grid(products) }}
+    {% else %}<div class="empty"><p>{{ t('fitment_none') }}</p><a class="btn red" href="{{ url_for('shop.service_request', kind='vin', brand=pick(brand,'name'), model=pick(model,'name'), year=year) }}">{{ t('vin_request') }}</a></div>{% endif %}
+  {% endif %}
+</section>
+{% endblock %}

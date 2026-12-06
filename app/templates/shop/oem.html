@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import card, icon %}
+{% set s = seo('oem') %}
+{% block title %}{{ q ~ ' | ' if q }}{{ pick(s, 'title') or t('oem_search') }} | {{ setting('store_name') }}{% endblock %}
+{% block description %}{{ pick(s, 'desc') }}{% endblock %}
+{% block main %}
+<section class="dark section"><div class="wrap narrow">
+  <h1>{{ t('oem_search') }}</h1>
+  <form method="get" class="join big"><input name="q" value="{{ q }}" dir="ltr" placeholder="{{ t('oem_ph') }}" aria-label="{{ t('oem_number') }}" required><button class="btn red">{{ t('search') }}</button></form>
+  <p class="small">{{ t('oem_help') }}</p>
+</div></section>
+{% if q %}
+<section class="wrap section">
+  <h2>{{ t('oem_results') }} <bdi dir="ltr">{{ norm }}</bdi></h2>
+  {% if norm|length < 4 %}<p class="note">{{ t('oem_short') }}</p>
+  {% elif not products %}
+    <div class="empty"><p>{{ t('oem_none') }}</p>
+      <a class="btn red" href="{{ url_for('shop.service_request', kind='part', part_number=q) }}">{{ t('request_part') }}</a>
+      {% if wa_link() %}<a class="btn wa" href="{{ wa_link(t('wa_availability') ~ ' OEM: ' ~ q) }}" target="_blank" rel="noopener">{{ icon('whatsapp') }} {{ t('ask_whatsapp') }}</a>{% endif %}</div>
+  {% else %}
+    {% for p in products %}
+    <div class="oem-hit">{{ card(p) }}
+      <div>
+        <h3>{{ t('oem_number') }}</h3>
+        <ul class="numbers">{% for n in p.numbers %}<li><bdi dir="ltr">{{ n.number }}</bdi> <span class="muted">{{ t('kind_' ~ n.kind) }}</span></li>{% endfor %}</ul>
+        <h3>{{ t('compatibility') }}</h3>
+        {% with fitment = p.fitment %}{% if fitment %}{% include "partials/fitment.html" %}{% else %}<p class="note">{{ t('compat_none') }}</p>{% endif %}{% endwith %}
+      </div>
+    </div>
+    {% endfor %}
+  {% endif %}
+  {% if by_code %}<h2>{{ t('code_match_title') }}</h2><p class="note">{{ t('code_match_note') }}</p><div class="grid">{% for p in by_code %}{{ card(p) }}{% endfor %}</div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

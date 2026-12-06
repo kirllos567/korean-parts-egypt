@@ -1,0 +1,16 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import field, csrf %}
+{% block panel %}
+<h1><bdi dir="ltr">{{ r.number }}</bdi> — {{ t('request_kind_' ~ r.kind) }}</h1>
+<dl class="specs"><dt>VIN</dt><dd><bdi dir="ltr">{{ r.vin or '—' }}</bdi></dd><dt>{{ t('brand') }}</dt><dd>{{ r.brand or '—' }} {{ r.model or '' }} {{ r.year or '' }}</dd><dt>{{ t('engine') }}</dt><dd>{{ r.engine or '—' }}</dd>
+<dt>{{ t('part_needed') }}</dt><dd class="prose">{{ r.part_needed }}</dd><dt>{{ t('part_number_known') }}</dt><dd><bdi dir="ltr">{{ r.part_number or '—' }}</bdi></dd><dt>{{ t('notes') }}</dt><dd class="prose">{{ r.notes or '—' }}</dd><dt>{{ t('full_name') }}</dt><dd>{{ r.full_name or '—' }}</dd><dt>{{ t('phone') }}</dt><dd><bdi dir="ltr">{{ r.phone }}</bdi></dd></dl>
+{% if r.whatsapp or r.phone %}<p><a href="https://wa.me/2{{ r.whatsapp or r.phone }}" target="_blank" rel="noopener">WhatsApp</a></p>{% endif %}
+{% for f in files %}<a href="{{ url_for('admin.attachment', aid=f.id) }}">{{ f.original_name }}</a> {% endfor %}
+<form method="post" class="form">{{ csrf() }}<input type="hidden" name="action" value="update">
+<label class="field"><span>{{ t('status') }}</span><select name="status">{% for s in ('new','checking','quoted','closed') %}<option value="{{ s }}" {% if r.status == s %}selected{% endif %}>{{ t('request_status_' ~ s) }}</option>{% endfor %}</select></label>
+{{ field('reply', t('reply'), r.reply, 'textarea') }}{{ field('admin_notes', t('internal_notes'), r.admin_notes, 'textarea') }}<button class="btn">{{ t('save') }}</button></form>
+{% if has_permission(g.user, 'quotations') %}<h2>{{ t('send_quote') }}</h2>
+<form method="post" class="form">{{ csrf() }}<input type="hidden" name="action" value="quote">{{ field('details', t('details'), '', 'textarea', true) }}{{ field('amount', t('amount') ~ ' (EGP)', '', required=true, extra='inputmode="decimal"') }}{{ field('valid_until', t('valid_until'), '', 'date') }}<button class="btn red">{{ t('send_quote') }}</button></form>{% endif %}
+{% for q in quotes %}{% set link = site ~ url_for('shop.quote', token=q.token) %}<div class="panel"><p><bdi dir="ltr">{{ q.number }}</bdi> — {{ money(q.amount) }} · {{ t('quote_' ~ q.status) }}</p><p class="small">{{ t('quote_link') }}: <a href="{{ link }}"><bdi dir="ltr">{{ link }}</bdi></a></p>
+<a class="btn wa small-btn" target="_blank" rel="noopener" href="https://wa.me/2{{ r.whatsapp or r.phone }}?text={{ (t('quotation') ~ ' ' ~ q.number ~ ' ' ~ link)|urlencode }}">{{ t('send_on_whatsapp') }}</a></div>{% endfor %}
+{% endblock %}

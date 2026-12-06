@@ -1,0 +1,23 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block panel %}
+<h1>{{ t(res.title) }} — {{ t('edit') if row else t('add') }}</h1>
+{% if row and name == 'reviews' %}<div class="panel"><p>{{ row.rating }}/5</p><p class="prose">{{ row.body }}</p></div>{% endif %}
+{% if row and row.code %}<p><bdi dir="ltr">{{ row.code }}</bdi></p>{% endif %}
+<form method="post" class="form">{{ csrf() }}
+{% for field, kind, label, extra in res.fields %}
+  {% set v = values.get(field) %}
+  {% if kind == 'bool' %}<label class="check"><input type="checkbox" name="{{ field }}" {% if v %}checked{% endif %}> {{ t(label) }}</label>
+  {% elif kind == 'perms' %}<fieldset><legend>{{ t(label) }}</legend>{% for perm in permissions %}<label class="check"><input type="checkbox" name="permissions" value="{{ perm }}" {% if perm in (v or []) %}checked{% endif %}> {{ '*' if perm == '*' else t(perm) }}</label>{% endfor %}</fieldset>
+  {% else %}<label class="field"><span>{{ t(label) }}{% if extra == 'required' %} *{% endif %}</span>
+    {% if kind == 'textarea' %}<textarea name="{{ field }}" rows="8" dir="auto">{{ v or '' }}</textarea>
+    {% elif kind.startswith(('ref', 'choice')) %}<select name="{{ field }}">{% if kind.endswith('?') %}<option value="">—</option>{% endif %}{% for value, text in options[field] %}<option value="{{ value }}" {% if v|string == value|string %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+    {% elif kind == 'date' %}<input type="date" name="{{ field }}" value="{{ (v|string)[:10] if v else '' }}">
+    {% else %}<input name="{{ field }}" value="{{ v if v is not none else '' }}" dir="auto" {% if kind in ('int',) %}inputmode="numeric"{% elif kind in ('money','decimal') %}inputmode="decimal"{% endif %} {% if extra == 'required' %}required{% endif %}>{% endif %}
+  </label>{% endif %}
+{% endfor %}
+<button class="btn red">{{ t('save') }}</button>
+{% if row and res.delete %}<button class="btn ghost" name="delete" value="1" formnovalidate data-confirm="{{ t('delete') }}?">{{ t('delete') }}</button>{% endif %}
+<a href="{{ url_for('admin.resource', name=name) }}">{{ t('cancel') }}</a>
+</form>
+{% endblock %}

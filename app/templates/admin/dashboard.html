@@ -1,0 +1,13 @@
+{% extends "admin/layout.html" %}
+{% block panel %}
+<h1>{{ t('dashboard') }}</h1>
+{% if has_permission(g.user, 'products') %}<p><a class="btn red" href="{{ url_for('admin.import_inventory') }}">{{ t('import_inventory') }}</a></p>{% endif %}
+<div class="stats"><div><small>{{ t('sales_paid') }}</small><strong>{{ money(stats.sales_paid) }}</strong></div>
+{% for key in ('products_total','products_visible','stock_uncounted','translations_pending','categories_pending','orders_total','orders_pending','orders_open','orders_completed','requests_new','ws_pending','low_stock_items','out_of_stock_items') %}<div><small>{{ t(key) }}</small><strong>{{ stats[key] }}</strong></div>{% endfor %}</div>
+{% if warnings %}<div class="note warn"><strong>{{ t('setup_warnings') }}</strong><ul>{% for w in warnings %}<li>{{ t(w) }}</li>{% endfor %}</ul></div>{% endif %}
+{% if daily %}<h2>{{ t('orders') }} (14)</h2><div class="table"><table><tr><th>{{ t('date') }}</th><th>{{ t('orders') }}</th><th>{{ t('total') }}</th></tr>{% for d in daily %}<tr><td><bdi dir="ltr">{{ d.d }}</bdi></td><td>{{ d.n }}</td><td>{{ money(d.total) }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% if best %}<h2>{{ t('bestsellers') }}</h2><div class="table"><table>{% for b in best %}<tr><td><bdi dir="ltr">{{ b.sku }}</bdi></td><td>{{ pick(b, 'name') }}</td><td>{{ b.units }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% if low %}<h2>{{ t('low_stock') }}</h2><div class="table"><table>{% for p in low %}<tr><td><a href="{{ url_for('admin.product_edit', item=p.id) }}"><bdi dir="ltr">{{ p.sku }}</bdi></a></td><td>{{ p.name }}</td><td>{{ p.quantity }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% if moves %}<h2><a href="{{ url_for('admin.movements') }}">{{ t('stock_history') }}</a></h2><div class="table"><table>{% for m in moves %}<tr><td><bdi dir="ltr">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</bdi></td><td><bdi dir="ltr">{{ m.sku }}</bdi></td><td><bdi dir="ltr">{{ '%+d' % m.delta }}</bdi></td><td>{{ m.reason }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% if logs %}<h2>{{ t('audit') }}</h2><div class="table"><table>{% for l in logs %}<tr><td><bdi dir="ltr">{{ l.created_at.strftime('%Y-%m-%d %H:%M') }}</bdi></td><td>{{ l.email }}</td><td><bdi dir="ltr">{{ l.ip }}</bdi></td><td><bdi dir="ltr">{{ l.action }} {{ l.entity or '' }} {{ l.entity_id or '' }}</bdi></td></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}

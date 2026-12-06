@@ -1,0 +1,14 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import field, csrf %}
+{% block panel %}
+<h1>{{ u.full_name }}</h1><p><bdi dir="ltr">{{ u.email }} · {{ u.phone or '' }}</bdi></p>
+<form method="post" class="form narrow start">{{ csrf() }}<input type="hidden" name="action" value="account">
+  <label class="field"><span>{{ t('account_type') }}</span><select name="account_type">{% for k in ('retail','wholesale') %}<option value="{{ k }}" {% if u.account_type == k %}selected{% endif %}>{{ t(k) }}</option>{% endfor %}</select></label>
+  {{ field('wholesale_discount_pct', t('discount_pct'), u.wholesale_discount_pct, extra='inputmode="decimal"') }}
+  {% if owner %}<label class="field"><span>{{ t('role') }}</span><select name="role_id"><option value="">{{ t('customer') }}</option>{% for r in roles %}<option value="{{ r.id }}" {% if u.role_id == r.id %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></label>{% endif %}
+  <label class="check"><input type="checkbox" name="is_active" {% if u.is_active %}checked{% endif %}> {{ t('enabled') }}</label><button class="btn">{{ t('save') }}</button></form>
+<h2>{{ t('custom_prices') }}</h2>
+{% for p in prices %}<form method="post" class="inline">{{ csrf() }}<input type="hidden" name="action" value="delete-price"><span><bdi dir="ltr">{{ p.sku }}</bdi> — {{ money(p.price) }}</span><button class="link" name="product_id" value="{{ p.product_id }}">{{ t('delete') }}</button></form>{% endfor %}
+<form method="post" class="inline">{{ csrf() }}<input type="hidden" name="action" value="price"><input name="sku" required placeholder="SKU" aria-label="SKU"><input name="price" required inputmode="decimal" placeholder="{{ t('price') }}" aria-label="{{ t('price') }}"><button class="btn ghost">{{ t('add') }}</button></form>
+<h2>{{ t('orders') }}</h2>{% for o in orders %}<p><a href="{{ url_for('admin.order_detail', oid=o.id) }}"><bdi dir="ltr">{{ o.number }}</bdi></a> · {{ t(o.status) }} · {{ money(o.total) }}</p>{% else %}<p class="muted">{{ t('no_results') }}</p>{% endfor %}
+{% endblock %}

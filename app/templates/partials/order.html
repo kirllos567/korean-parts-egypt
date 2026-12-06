@@ -1,0 +1,21 @@
+{% from "partials/macros.html" import csrf %}
+<div class="split wide">
+  <div>
+    <div class="panel">
+      <p>{{ t('status') }}: <strong>{{ t(order.status) }}</strong> · {{ t('payment_status') }}: <strong>{{ t(order.payment_status) }}</strong></p>
+      <p>{{ t('payment_method') }}: {{ pick(method, 'name') }}</p>
+    </div>
+    {% if shipments %}<h2>{{ t('shipping_info') }}</h2>{% for s in shipments %}<p>{{ t('carrier') }}: {{ s.carrier }}{% if s.tracking_number %} · {{ t('tracking_number') }}: <bdi dir="ltr">{{ s.tracking_number }}</bdi>{% endif %}{% if s.tracking_url %} · <a href="{{ s.tracking_url }}" rel="noopener noreferrer" target="_blank">{{ t('tracking_url') }}</a>{% endif %}</p>{% endfor %}{% endif %}
+    <h2>{{ t('history') }}</h2>
+    <ol class="timeline">{% for e in events %}<li><strong>{{ t(e.status) }}</strong> <bdi dir="ltr">{{ e.created_at.strftime('%Y-%m-%d %H:%M') }}</bdi></li>{% endfor %}</ol>
+  </div>
+  <aside class="panel">
+    <h2>{{ t('items') }}</h2>
+    {% for i in items %}<p class="sum-line"><span>{{ i.quantity }} × {{ pick(i, 'name') }}<small><bdi dir="ltr">{{ i.sku }}</bdi>{% if i.authenticity != 'unverified' %} · {{ t(i.authenticity) }}{% endif %}{% if i.condition != 'unverified' %} · {{ t(i.condition) }}{% endif %}{% if i.oem_number %} · <bdi dir="ltr">{{ i.oem_number }}</bdi>{% endif %}</small></span><span>{{ money(i.unit_price * i.quantity) }}</span></p>{% endfor %}
+    <dl class="totals"><dt>{{ t('subtotal') }}</dt><dd>{{ money(order.subtotal) }}</dd>
+      {% if order.discount %}<dt>{{ t('discount') }}</dt><dd>- {{ money(order.discount) }}</dd>{% endif %}
+      <dt>{{ t('shipping_fee') }}</dt><dd>{{ money(order.shipping_fee) }}</dd>
+      <dt class="grand">{{ t('total') if order.shipping_fee is not none else t('total_before_ship') }}</dt><dd class="grand">{{ money(order.total) }}</dd></dl>
+    {% if wa_link() %}<a class="btn wa block" href="{{ wa_link(t('wa_order') ~ ' ' ~ order.number) }}" target="_blank" rel="noopener">{{ t('ask_whatsapp') }}</a>{% endif %}
+  </aside>
+</div>

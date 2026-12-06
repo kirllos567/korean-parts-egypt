@@ -1,0 +1,14 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block panel %}
+<h1>{{ t('confirm_change') }}</h1>
+<p class="note warn"><strong>{{ t(label) }}</strong>{% if value %}: <bdi dir="ltr">{{ value }}</bdi>{% endif %}{% if category %}: {{ pick(category, 'name') }}{% endif %} — {{ ids|length }} {{ t('results') }}</p>
+{% if action == 'delete' %}<p>{{ t('delete_note') }}</p>{% endif %}
+<div class="table"><table>{% for s in sample %}<tr><td><bdi dir="ltr">{{ s.sku }}</bdi></td><td>{{ s.name }}</td><td>{{ money(s.price) }}</td></tr>{% endfor %}</table></div>
+{% if ids|length > sample|length %}<p class="muted">+ {{ ids|length - sample|length }}</p>{% endif %}
+<form method="post" action="{{ url_for('admin.bulk', **request.args) }}" class="inline">{{ csrf() }}
+  <input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="value" value="{{ value or '' }}"><input type="hidden" name="value_category" value="{{ value_category or '' }}"><input type="hidden" name="confirm" value="1">
+  {% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}
+  <button class="btn red">{{ t('confirm') }}</button> <a class="btn ghost" href="{{ url_for('admin.inventory', **request.args) }}">{{ t('cancel') }}</a>
+</form>
+{% endblock %}

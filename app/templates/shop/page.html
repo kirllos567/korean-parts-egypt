@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}{{ pick(page, 'title') }} | {{ setting('store_name') }}{% endblock %}
+{% block description %}{{ pick(page, 'body')|striptags|replace('## ', '')|replace('**', '')|truncate(150) }}{% endblock %}
+{% block main %}<article class="wrap section narrow prose"><h1>{{ pick(page, 'title') }}</h1>{{ pick(page, 'body')|richtext }}</article>{% endblock %}

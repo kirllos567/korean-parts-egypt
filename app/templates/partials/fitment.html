@@ -1,0 +1,3 @@
+<div class="table"><table><thead><tr><th>{{ t('brand') }}</th><th>{{ t('model') }}</th><th>{{ t('year') }}</th><th>{{ t('engine') }}</th><th>{{ t('fuel') }}</th><th>{{ t('transmission') }}</th></tr></thead><tbody>
+{% for v in fitment %}<tr><td>{{ pick(v, 'brand') }}</td><td>{{ pick(v, 'model') }}{% if v.generation %} <bdi>({{ v.generation }})</bdi>{% endif %}</td><td><bdi dir="ltr">{{ v.year_from }}–{{ v.year_to or '' }}</bdi></td><td><bdi dir="ltr">{{ v.engine }}</bdi></td><td>{{ t(v.fuel) }}</td><td>{{ t(v.transmission) if v.transmission else '—' }}</td></tr>{% endfor %}
+</tbody></table></div>

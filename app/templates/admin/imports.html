@@ -1,0 +1,8 @@
+{% extends "admin/layout.html" %}
+{% block panel %}
+<div class="head"><h1>{{ t('import_history') }}</h1><a class="btn red" href="{{ url_for('admin.import_inventory') }}">{{ t('import_inventory') }}</a></div>
+<div class="table"><table><thead><tr><th>#</th><th>{{ t('date') }}</th><th>{{ t('file') }}</th><th>{{ t('status') }}</th><th>{{ t('created') }}</th><th>{{ t('updated') }}</th><th>{{ t('unchanged') }}</th><th>{{ t('skipped') }}</th><th>{{ t('errors') }}</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{{ url_for('admin.import_detail', import_id=r.id) }}">{{ r.id }}</a></td><td><bdi dir="ltr">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</bdi></td><td><bdi>{{ r.filename }}</bdi><br><small>{{ r.email or '—' }}</small></td><td>{{ t('imp_' ~ r.status) }}</td><td>{{ r.created }}</td><td>{{ r.updated }}</td><td>{{ r.unchanged }}</td><td>{{ r.skipped }}</td><td>{{ r.errors }}</td></tr>
+{% else %}<tr><td colspan="9">{{ t('no_results') }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

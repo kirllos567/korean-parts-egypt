@@ -1,0 +1,9 @@
+{% extends "admin/layout.html" %}
+{% block panel %}
+<div class="head"><h1>{{ t('products') }}</h1><div><a class="btn red" href="{{ url_for('admin.product_edit', item='new') }}">{{ t('add') }}</a> <a class="btn ghost" href="{{ url_for('admin.import_csv') }}">{{ t('import_csv') }}</a></div></div>
+<form class="inline"><input name="q" value="{{ q }}" placeholder="SKU / OEM" aria-label="{{ t('search') }}"><button class="btn ghost">{{ t('search') }}</button></form>
+<div class="table"><table><thead><tr><th>{{ t('sku') }}</th><th>{{ t('products') }}</th><th>{{ t('price') }}</th><th>{{ t('stock') }}</th><th>{{ t('active') }}</th><th>{{ t('featured') }}</th></tr></thead><tbody>
+{% for p in rows %}<tr><td><a href="{{ url_for('admin.product_edit', item=p.id) }}"><bdi dir="ltr">{{ p.sku }}</bdi></a></td><td>{{ p.name }}{% if p.is_sample %} <span class="tag sample">{{ t('sample_badge') }}</span>{% endif %}</td><td>{{ money(p.price) }}</td><td>{{ p.quantity }}</td><td>{{ t('yes') if p.is_active else t('no') }}</td><td>{{ t('yes') if p.is_featured else t('no') }}</td></tr>
+{% else %}<tr><td colspan="6">{{ t('no_results') }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="pager">{% if page > 1 %}<a href="{{ page_url(page=page-1) }}">{{ t('prev') }}</a>{% endif %}{% if more %}<a href="{{ page_url(page=page+1) }}">{{ t('next') }}</a>{% endif %}</p>
+{% endblock %}

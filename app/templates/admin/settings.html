@@ -1,0 +1,18 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import field, csrf %}
+{% block panel %}
+<h1>{{ t('settings') }}</h1>
+<section class="panel">
+  <h2>{{ t('price_currency') }}: EGP (ج.م)</h2>
+  {% if g.settings.prices_published == '1' %}<p class="note">{{ t('prices_are_public') }}</p>
+  <form method="post" action="{{ url_for('admin.publication') }}">{{ csrf() }}<button class="btn ghost" name="action" value="unpublish">{{ t('hide_prices') }}</button></form>
+  {% else %}<p class="note warn">{{ t('warn_prices_hidden') }}</p><p class="small">{{ t('other_currency_help') }}</p>
+  <form method="post" action="{{ url_for('admin.publication') }}">{{ csrf() }}<label class="check"><input type="checkbox" name="confirm_currency" required> {{ t('confirm_currency') }}</label><button class="btn red" name="action" value="publish">{{ t('publish_prices') }}</button></form>{% endif %}
+  <form method="post" action="{{ url_for('admin.publication') }}">{{ csrf() }}<label class="field"><span>{{ t('max_order_qty') }}</span><input type="number" name="max_order_qty" min="1" max="999" value="{{ g.settings.max_order_qty }}"></label><button class="btn" name="action" value="limit">{{ t('save') }}</button></form>
+</section>
+<form method="post" enctype="multipart/form-data" class="form">{{ csrf() }}
+{% for k in keys %}{{ field(k, t('set_' ~ k), g.settings.get(k, ''), 'textarea' if k in ('bank_details','hero_text_ar','hero_text_en') else 'text', extra='dir="auto"') }}{% endfor %}
+<label class="field"><span>{{ t('set_hero_image') }}</span><input type="file" name="hero_image" accept="image/jpeg,image/png,image/webp"></label>
+{% if g.settings.hero_image %}<label class="check"><input type="checkbox" name="remove_hero"> {{ t('remove') }}</label>{% endif %}
+<button class="btn red">{{ t('save') }}</button></form>
+{% endblock %}

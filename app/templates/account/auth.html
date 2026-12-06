@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field, csrf %}
+{% set heading = {'login': 'login', 'register': 'register', 'forgot': 'reset_password', 'reset': 'reset_password'}[mode] %}
+{% block title %}{{ t(heading) }} | {{ setting('store_name') }}{% endblock %}
+{% block main %}
+<section class="wrap section auth">
+  <h1>{{ t(heading) }}</h1>
+  <form method="post" class="form">{{ csrf() }}
+    {% if mode == 'register' %}{{ field('full_name', t('full_name'), request.form.get('full_name'), required=true, extra='autocomplete="name"') }}{{ field('phone', t('phone'), request.form.get('phone'), 'tel', true, 'dir="ltr" autocomplete="tel"') }}{% endif %}
+    {% if mode != 'reset' %}{{ field('email', t('email'), request.form.get('email'), 'email', true, 'dir="ltr" autocomplete="email"') }}{% endif %}
+    {% if mode == 'login' %}{{ field('password', t('password'), '', 'password', true, 'autocomplete="current-password"') }}
+    {% elif mode in ('register', 'reset') %}{{ field('password', t('password_new') if mode == 'reset' else t('password'), '', 'password', true, 'autocomplete="new-password" minlength="10"') }}<p class="small muted">{{ t('password_hint') }}</p>{% endif %}
+    <button class="btn red block">{{ t('submit') if mode in ('forgot','reset') else t(heading) }}</button>
+  </form>
+  {% if mode == 'login' %}<p><a href="{{ url_for('account.forgot') }}">{{ t('forgot') }}</a></p><p><a href="{{ url_for('account.register', next=request.args.get('next')) }}">{{ t('register') }}</a></p>
+  {% else %}<p><a href="{{ url_for('account.login') }}">{{ t('login') }}</a></p>{% endif %}
+</section>
+{% endblock %}

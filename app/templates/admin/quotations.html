@@ -1,0 +1,7 @@
+{% extends "admin/layout.html" %}
+{% block panel %}
+<h1>{{ t('quotations') }}</h1>
+<div class="table"><table><thead><tr><th>{{ t('number') }}</th><th>{{ t('requests') }}</th><th>{{ t('amount') }}</th><th>{{ t('status') }}</th><th>{{ t('quote_link') }}</th></tr></thead><tbody>
+{% for q in rows %}<tr><td><bdi dir="ltr">{{ q.number }}</bdi></td><td>{% if q.rid %}<a href="{{ url_for('admin.request_detail', rid=q.rid) }}"><bdi dir="ltr">{{ q.request_number }}</bdi></a>{% endif %}</td><td>{{ money(q.amount) }}</td><td>{{ t('quote_' ~ q.status) }}</td><td><a href="{{ url_for('shop.quote', token=q.token) }}">{{ t('view') }}</a></td></tr>
+{% else %}<tr><td colspan="5">{{ t('no_results') }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

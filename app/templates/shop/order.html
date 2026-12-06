@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block main %}
+<section class="wrap section">
+  {% if fresh %}<h1>{{ t('order_received') }}</h1><p>{{ t('order_received_text') }}</p>{% endif %}
+  <p class="ordernum">{{ t('order_number') }}: <bdi dir="ltr">{{ order.number }}</bdi></p>
+  {% if request.args.returned %}<p class="note">{{ t('payment_return') }}</p>{% endif %}
+  {% if method.code == 'bank_transfer' and order.payment_status != 'paid' and g.settings.bank_details %}<div class="note"><p class="prose">{{ g.settings.bank_details }}</p></div>{% endif %}
+  {% if method.provider == 'paymob' and order.status == 'awaiting_payment' and order.payment_status != 'paid' %}<form method="post" action="{{ url_for('checkout.pay', number=order.number) }}">{{ csrf() }}<button class="btn red">{{ t('pay_now') }}</button></form>{% endif %}
+  {% include "partials/order.html" %}
+</section>
+{% endblock %}

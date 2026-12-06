@@ -1,0 +1,10 @@
+{% extends "admin/layout.html" %}
+{% block panel %}
+<h1>{{ t('stock_history') }}</h1>
+<form class="inline"><input name="q" value="{{ q }}" dir="ltr" placeholder="{{ t('sku') }}" aria-label="{{ t('sku') }}"><button class="btn ghost">{{ t('search') }}</button></form>
+<div class="table"><table><thead><tr><th>{{ t('date') }}</th><th>{{ t('sku') }}</th><th>{{ t('change') }}</th><th>{{ t('stock_after') }}</th><th>{{ t('reason') }}</th><th>{{ t('order_number') }}</th><th>{{ t('email') }}</th></tr></thead><tbody>
+{% for m in rows %}<tr><td><bdi dir="ltr">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</bdi></td><td><bdi dir="ltr">{{ m.sku }}</bdi></td><td><bdi dir="ltr">{{ '%+d' % m.delta }}</bdi></td><td>{{ m.quantity_after if m.quantity_after is not none else '—' }}</td><td>{{ m.reason }}</td>
+<td>{% if m.order_id and has_permission(g.user, 'orders') %}<a href="{{ url_for('admin.order_detail', oid=m.order_id) }}"><bdi dir="ltr">{{ m.order_number }}</bdi></a>{% endif %}</td><td>{{ m.email or '' }}</td></tr>
+{% else %}<tr><td colspan="7">{{ t('no_results') }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="pager">{% if page > 1 %}<a href="{{ page_url(page=page-1) }}">{{ t('prev') }}</a>{% endif %}{% if more %}<a href="{{ page_url(page=page+1) }}">{{ t('next') }}</a>{% endif %}</p>
+{% endblock %}

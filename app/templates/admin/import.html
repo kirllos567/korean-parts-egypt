@@ -1,0 +1,10 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block panel %}
+<h1>{{ t('import_csv') }}</h1><p>{{ t('import_help') }}</p>
+<p><a class="btn ghost" href="{{ url_for('admin.import_template') }}">{{ t('download_template') }}</a></p>
+<p class="small"><bdi dir="ltr">{{ columns|join(', ') }}</bdi></p>
+<form method="post" enctype="multipart/form-data" class="inline">{{ csrf() }}<input type="file" name="file" accept=".csv,text/csv" required><button class="btn red">{{ t('import_csv') }}</button></form>
+{% if result %}<div class="note {{ 'warn' if result.errors }}"><p>{{ t('import_done') }} — {{ t('created') }}: {{ result.created }} · {{ t('updated') }}: {{ result.updated }} · {{ t('errors') }}: {{ result.errors|length }}</p>
+<ul dir="ltr">{% for e in result.errors[:100] %}<li>{{ e }}</li>{% endfor %}{% for w in result.warnings[:50] %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+{% endblock %}

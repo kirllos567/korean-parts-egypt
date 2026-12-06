@@ -1,0 +1,13 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block panel %}
+<div class="head"><h1>{{ t('import_inventory') }}</h1><a href="{{ url_for('admin.imports') }}">{{ t('import_history') }}</a></div>
+<p>{{ t('inventory_import_help') }}</p>
+<p class="small"><bdi>الكود | النوعية | الصنف | سعر البيع</bdi></p>
+<form method="post" enctype="multipart/form-data" class="form narrow">{{ csrf() }}
+  <label class="field"><span>Excel (.xlsx)</span><input type="file" name="file" accept=".xlsx" required></label>
+  <label class="check"><input type="checkbox" name="overwrite"> {{ t('import_overwrite') }}</label>
+  <button class="btn red">{{ t('preview') }}</button>
+</form>
+<p class="small"><a href="{{ url_for('admin.import_csv') }}">{{ t('import_csv') }}</a></p>
+{% endblock %}

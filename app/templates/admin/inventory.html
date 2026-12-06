@@ -1,0 +1,55 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import csrf, stock %}
+{% block panel %}
+<div class="head"><h1>{{ t('inventory') }}</h1><div>
+  <a class="btn red" href="{{ url_for('admin.import_inventory') }}">{{ t('import_inventory') }}</a>
+  <a class="btn ghost" href="{{ url_for('admin.imports') }}">{{ t('import_history') }}</a>
+  <a class="btn ghost" href="{{ url_for('admin.inventory_export', **request.args) }}">{{ t('export_csv') }}</a>
+  <a class="btn ghost" href="{{ url_for('admin.inventory_export_xlsx', **request.args) }}">{{ t('export_excel') }}</a>
+  <a class="btn ghost" href="{{ url_for('admin.product_edit', item='new') }}">{{ t('add') }}</a></div></div>
+{% if not mode.published %}<p class="note warn">{{ t('warn_prices_hidden') }} <a href="{{ url_for('admin.settings') }}">{{ t('settings') }}</a></p>{% endif %}
+{% macro filter(name, label, options) %}<label class="field"><span>{{ label }}</span><select name="{{ name }}"><option value="">{{ t('any') }}</option>{% for value, text in options %}<option value="{{ value }}" {% if request.args.get(name) == value|string %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>{% endmacro %}
+<form method="get" class="filter-bar">
+  <label class="field"><span>{{ t('admin_search') }}</span><input name="q" value="{{ request.args.get('q', '') }}"></label>
+  {% set mfr = [] %}{% for m in manufacturers %}{% set _ = mfr.append((m.name, m.name ~ ' (' ~ m.n ~ ')')) %}{% endfor %}
+  {% set cats = [] %}{% for c in categories %}{% set _ = cats.append((c.slug, pick(c, 'name'))) %}{% endfor %}
+  {% set state_options = [] %}{% for s in states %}{% set _ = state_options.append((s, t({'in':'in_stock','low':'low_stock','out':'out_of_stock','unverified':'stock_unverified'}.get(s, s)))) %}{% endfor %}
+  {{ filter('manufacturer', t('manufacturer'), mfr) }}
+  {{ filter('category', t('category'), cats) }}
+  {{ filter('stock', t('stock'), state_options) }}
+  {{ filter('review', t('needs_review'), [('translation', t('review_translation')), ('category', t('review_category'))]) }}
+  <label class="field"><span>{{ t('sort') }}</span><select name="sort">{% for s in sorts %}<option value="{{ s }}" {% if s == sort %}selected{% endif %}>{{ t('sort_' ~ s) }}</option>{% endfor %}</select></label>
+  <button class="btn">{{ t('apply') }}</button><a class="btn ghost" href="{{ url_for('admin.inventory') }}">{{ t('clear') }}</a>
+</form>
+<p class="muted">{{ total }} {{ t('results') }}</p>
+<p class="note">{{ t('visibility_rule') }}</p>
+<form method="post" id="stock-entry" action="{{ url_for('admin.stock_entry', **request.args) }}">{{ csrf() }}</form>
+<form method="post" action="{{ url_for('admin.bulk', **request.args) }}">{{ csrf() }}
+<div class="bulk">
+  <label class="field"><span>{{ t('bulk_action') }}</span><select name="action"><option value="">{{ t('choose') }}</option>{% for key, a in actions.items() %}<option value="{{ key }}">{{ t(a[2]) }}</option>{% endfor %}</select></label>
+  <label class="field"><span>{{ t('value') }}</span><input name="value" inputmode="decimal" dir="ltr"></label>
+  <label class="field"><span>{{ t('bulk_category_value') }}</span><select name="value_category"><option value="">—</option>{% for c in categories %}<option value="{{ c.id }}">{{ pick(c, 'name') }}</option>{% endfor %}</select></label>
+  <label class="check"><input type="radio" name="scope" value="selected" checked> {{ t('scope_selected') }}</label>
+  <label class="check"><input type="radio" name="scope" value="filtered"> {{ t('scope_filtered') }} ({{ total }})</label>
+  <button class="btn red">{{ t('review_change') }}</button>
+</div>
+<div class="table"><table><thead><tr><th><input type="checkbox" data-select-all aria-label="{{ t('select_all') }}"></th><th>{{ t('sku') }}</th><th>{{ t('products') }}</th><th>{{ t('manufacturer') }}</th><th>{{ t('category') }}</th><th>{{ t('price') }}</th><th>{{ t('stock') }}</th><th>{{ t('counted_now') }}</th><th>{{ t('in_store') }}</th><th>{{ t('edit') }}</th></tr></thead><tbody>
+{% for p in rows %}<tr>
+  <td><input type="checkbox" name="ids" value="{{ p.id }}" aria-label="{{ p.sku }}"></td>
+  <td><bdi dir="ltr">{{ p.sku }}</bdi></td>
+  <td>{{ pick(p, 'name') }}{% if p.translation_review %} <span class="tag used">{{ t('review_translation') }}</span>{% endif %}{% if p.is_sample %} <span class="tag sample">{{ t('sample_badge') }}</span>{% endif %}{% if not p.is_active %} <span class="tag">{{ t('hidden') }}</span>{% endif %}</td>
+  <td><bdi>{{ p.manufacturer }}</bdi></td>
+  <td>{{ pick(p, 'category') }}{% if p.category_review %} <span class="tag used">{{ t('review_category') }}</span>{% endif %}</td>
+  <td>{{ money(p.price) }}{% if p.sale_price is not none %}<br><small>{{ t('sale_price') }}: {{ money(p.sale_price) }}</small>{% endif %}</td>
+  <td>{{ stock(p) }}{% if p.state in ('in', 'low') %} ({{ p.quantity }}){% endif %}</td>
+  <td><input class="count-box" form="stock-entry" type="number" min="0" name="count_{{ p.id }}" aria-label="{{ t('counted_now') }} {{ p.sku }}"></td>
+  <td>{{ t('yes') if p.visible else t('no') }}</td>
+  <td><a href="{{ url_for('admin.product_edit', item=p.id) }}">{{ t('edit') }}</a></td></tr>
+{% else %}<tr><td colspan="10">{{ t('no_results') }}</td></tr>{% endfor %}
+</tbody></table></div>
+</form>
+<p><button class="btn red" form="stock-entry">{{ t('save_counts') }}</button></p>
+<p class="pager">{% if page > 1 %}<a href="{{ page_url(page=page-1) }}">{{ t('prev') }}</a>{% endif %}<span>{{ t('page') }} {{ page }} / {{ pages }}</span>{% if page < pages %}<a href="{{ page_url(page=page+1) }}">{{ t('next') }}</a>{% endif %}</p>
+<p><a href="{{ url_for('admin.movements') }}">{{ t('stock_history') }}</a></p>
+<details><summary>{{ t('history') }}</summary><div class="table"><table>{% for m in moves %}<tr><td><bdi dir="ltr">{{ m.created_at.strftime('%Y-%m-%d %H:%M') }}</bdi></td><td><bdi dir="ltr">{{ m.sku }}</bdi></td><td><bdi dir="ltr">{{ '%+d' % m.delta }}</bdi></td><td>{{ m.reason }}</td></tr>{% endfor %}</table></div></details>
+{% endblock %}

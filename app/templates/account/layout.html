@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block title %}{{ t('account') }} | {{ setting('store_name') }}{% endblock %}
+{% block main %}
+<section class="wrap section">
+  <div class="head"><h1>{{ g.user.full_name }}</h1><form method="post" action="{{ url_for('account.logout') }}">{{ csrf() }}<button class="btn ghost">{{ t('logout') }}</button></form></div>
+  {% if g.user.account_type == 'wholesale' %}<p><span class="tag oem">{{ t('wholesale') }}</span></p>{% endif %}
+  <nav class="tabs">{% for key, ep, label in [('orders','account.overview','my_orders'),('profile','account.profile','profile'),('addresses','account.addresses','addresses'),('vehicles','account.vehicles','saved_vehicles'),('wishlist','account.wishlist','wishlist'),('requests','account.my_requests','my_requests')] %}<a href="{{ url_for(ep) }}" {% if tab == key %}aria-current="page"{% endif %}>{{ t(label) }}</a>{% endfor %}</nav>
+  {% block panel %}{% endblock %}
+</section>
+{% endblock %}

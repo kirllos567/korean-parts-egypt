@@ -1,0 +1,11 @@
+{% extends "account/layout.html" %}
+{% from "partials/macros.html" import field, csrf %}
+{% block panel %}
+<form method="post" class="form narrow start">{{ csrf() }}
+  {{ field('full_name', t('full_name'), g.user.full_name, required=true) }}
+  {{ field('phone', t('phone'), g.user.phone, 'tel', true, 'dir="ltr"') }}
+  <p>{{ t('email') }}: <bdi dir="ltr">{{ g.user.email }}</bdi></p>
+  {{ field('password', t('password'), '', 'password', extra='autocomplete="current-password"') }}
+  {{ field('new_password', t('password_new'), '', 'password', extra='autocomplete="new-password"') }}
+  <button class="btn">{{ t('save') }}</button></form>
+{% endblock %}

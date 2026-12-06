@@ -1,0 +1,6 @@
+{% extends "admin/layout.html" %}
+{% block panel %}
+<h1>{{ t('customers') }}</h1><form class="inline"><input name="q" value="{{ q }}" aria-label="{{ t('search') }}"><button class="btn ghost">{{ t('search') }}</button></form>
+<div class="table"><table><thead><tr><th>{{ t('full_name') }}</th><th>{{ t('email') }}</th><th>{{ t('phone') }}</th><th>{{ t('account_type') }}</th><th>{{ t('role') }}</th><th>{{ t('orders') }}</th></tr></thead><tbody>
+{% for u in rows %}<tr><td><a href="{{ url_for('admin.customer', uid=u.id) }}">{{ u.full_name }}</a></td><td><bdi dir="ltr">{{ u.email }}</bdi></td><td><bdi dir="ltr">{{ u.phone or '' }}</bdi></td><td>{{ t(u.account_type) }}</td><td>{{ u.role_name or '—' }}</td><td>{{ u.n }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

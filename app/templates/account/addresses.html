@@ -1,0 +1,9 @@
+{% extends "account/layout.html" %}
+{% from "partials/macros.html" import field, csrf %}
+{% block panel %}
+{% for a in rows %}<div class="panel row"><div><strong>{{ a.label or a.city }}</strong><p>{{ a.full_name }} · <bdi dir="ltr">{{ a.phone }}</bdi><br>{{ a.city }} — {{ a.address }}</p></div><form method="post">{{ csrf() }}<button class="btn ghost" name="delete" value="{{ a.id }}">{{ t('delete') }}</button></form></div>{% endfor %}
+<form method="post" class="form narrow start">{{ csrf() }}<h2>{{ t('add') }}</h2>
+  {{ field('label', t('address_label')) }}{{ field('full_name', t('full_name'), g.user.full_name, required=true) }}{{ field('phone', t('phone'), g.user.phone, 'tel', true, 'dir="ltr"') }}
+  <label class="field"><span>{{ t('governorate') }}</span><select name="governorate_code">{% for gv in governorates %}<option value="{{ gv.code }}">{{ pick(gv, 'name') }}</option>{% endfor %}</select></label>
+  {{ field('city', t('city'), required=true) }}{{ field('address', t('address'), required=true) }}<button class="btn">{{ t('save') }}</button></form>
+{% endblock %}

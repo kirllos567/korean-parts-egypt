@@ -1,0 +1,11 @@
+.env
+var/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env.*
+!.env.example
+# Private stock list and exports
+data/*.xlsx
+*.csv
+*.dump

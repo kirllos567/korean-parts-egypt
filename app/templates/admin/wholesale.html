@@ -1,0 +1,10 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block panel %}
+<h1>{{ t('wholesale') }}</h1>
+{% for w in rows %}<div class="panel"><p><strong>{{ w.business_name }}</strong> · {{ t(w.business_type) }} · {{ t(w.status) }}</p>
+<p><bdi dir="ltr">{{ w.phone }} · {{ w.email }}</bdi><br>{{ w.governorate_code }} — {{ w.address }}{% if w.tax_id %}<br>{{ w.tax_id }}{% endif %}{% if w.notes %}<br>{{ w.notes }}{% endif %}</p>
+{% for f in w.files %}<a href="{{ url_for('admin.attachment', aid=f.id) }}">{{ f.original_name }}</a> {% endfor %}
+<form method="post" class="inline">{{ csrf() }}<input type="hidden" name="id" value="{{ w.id }}"><button class="btn small-btn" name="decision" value="approve">{{ t('approve') }}</button><button class="btn ghost small-btn" name="decision" value="reject">{{ t('reject') }}</button><a href="{{ url_for('admin.customer', uid=w.user_id) }}">{{ t('custom_prices') }}</a></form></div>
+{% else %}<p class="empty">{{ t('no_results') }}</p>{% endfor %}
+{% endblock %}

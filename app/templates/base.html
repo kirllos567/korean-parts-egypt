@@ -1,0 +1,88 @@
+{% from "partials/macros.html" import icon %}
+<!doctype html>
+<html lang="{{ g.lang }}" dir="{{ 'rtl' if g.lang == 'ar' else 'ltr' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% set store = setting('store_name') %}
+<title>{% block title %}{{ store }}{% endblock %}</title>
+<meta name="description" content="{% block description %}{{ setting('hero_text') }}{% endblock %}">
+{% if request.endpoint and request.endpoint.startswith(('admin.', 'account.', 'checkout.')) or request.endpoint in ('shop.quote',) %}
+<meta name="robots" content="noindex, nofollow">
+{% else %}
+{% set base = config.SITE_URL %}
+<link rel="canonical" href="{{ base }}{% block canonical %}{{ request.path }}{% endblock %}">
+<link rel="alternate" hreflang="ar" href="{{ base }}{{ switch_lang_url('ar').split('?')[0] }}">
+<link rel="alternate" hreflang="en" href="{{ base }}{{ switch_lang_url('en').split('?')[0] }}">
+<link rel="alternate" hreflang="x-default" href="{{ base }}{{ switch_lang_url('ar').split('?')[0] }}">
+{% endif %}
+<meta property="og:site_name" content="{{ store }}">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+<meta property="og:locale" content="{{ 'ar_EG' if g.lang == 'ar' else 'en_US' }}">
+<meta property="og:type" content="website">
+{% block head %}{% endblock %}
+<meta name="theme-color" content="#111316">
+<link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=Cairo:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip" href="#main">{{ t('skip') }}</a>
+<div class="announce"><div class="wrap">
+  <span>{{ setting('announcement') }}</span>
+  <span class="announce-links"><a href="{{ url_for('checkout.track') }}">{{ t('track_order') }}</a>
+  {% if g.settings.phone %}<a href="tel:{{ g.settings.phone }}"><bdi dir="ltr">{{ g.settings.phone }}</bdi></a>{% endif %}</span>
+</div></div>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="logo" href="{{ url_for('shop.home') }}"><span class="logo-mark" aria-hidden="true"></span><span>{{ store }}</span></a>
+    <form class="search" action="{{ url_for('shop.catalog_page') }}" method="get" role="search">
+      <input type="search" name="q" value="{{ request.args.get('q', '') if request.endpoint == 'shop.catalog_page' else '' }}" placeholder="{{ t('search_ph') }}" aria-label="{{ t('search') }}" autocomplete="off" data-suggest="{{ url_for('shop.suggest') }}">
+      <button aria-label="{{ t('search') }}">{{ icon('search') }}</button>
+      <ul class="suggest" hidden></ul>
+    </form>
+    <nav class="actions" aria-label="{{ t('account') }}">
+      <a class="lang" href="{{ switch_lang_url('en' if g.lang == 'ar' else 'ar') }}" hreflang="{{ 'en' if g.lang == 'ar' else 'ar' }}" lang="{{ 'en' if g.lang == 'ar' else 'ar' }}">{{ 'English' if g.lang == 'ar' else 'عربي' }}</a>
+      <a href="{{ url_for('account.overview' if g.user else 'account.login') }}">{{ icon('user') }}<span>{{ t('account') if g.user else t('login') }}</span></a>
+      <a href="{{ url_for('checkout.view_cart') }}">{{ icon('cart') }}<span>{{ t('cart') }}</span>{% if cart_count() %}<b class="badge">{{ cart_count() }}</b>{% endif %}</a>
+    </nav>
+  </div>
+  <nav class="mainnav" aria-label="{{ t('menu') }}"><div class="wrap">
+    {% for endpoint, key in [('shop.catalog_page','catalog'), ('shop.vehicle','vehicle_finder'), ('shop.oem','oem_search'), ('shop.service_request','vin_request'), ('shop.wholesale','wholesale'), ('shop.contact','contact')] %}
+    <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ t(key) }}</a>
+    {% endfor %}
+    {% if g.user and g.user.role_id %}<a href="{{ url_for('admin.dashboard') }}">{{ t('admin') }}</a>{% endif %}
+  </div></nav>
+</header>
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}<div class="wrap flashes" role="status">{% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+{% endwith %}
+<main id="main">{% block main %}{% endblock %}</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div><p class="logo"><span class="logo-mark" aria-hidden="true"></span><span>{{ store }}</span></p><p>{{ t('independent') }}</p>
+      {% if setting('address') %}<p>{{ setting('address') }}</p>{% endif %}{% if g.settings.email %}<p><a href="mailto:{{ g.settings.email }}">{{ g.settings.email }}</a></p>{% endif %}</div>
+    <div><h2>{{ t('shop') }}</h2>
+      <a href="{{ url_for('shop.catalog_page') }}">{{ t('catalog') }}</a><a href="{{ url_for('shop.oem') }}">{{ t('oem_search') }}</a>
+      <a href="{{ url_for('shop.vehicle') }}">{{ t('vehicle_finder') }}</a><a href="{{ url_for('shop.wholesale') }}">{{ t('wholesale') }}</a>
+      <a href="{{ url_for('checkout.track') }}">{{ t('track_order') }}</a></div>
+    <div><h2>{{ t('information') }}</h2>
+      {% for slug in ('about','shipping','returns','payment','warranty','privacy','terms','faq') %}<a href="{{ url_for('shop.info', slug=slug) }}">{{ t('page_' ~ slug) }}</a>{% endfor %}
+      <a href="{{ url_for('shop.contact') }}">{{ t('contact') }}</a></div>
+    <div><h2>{{ t('newsletter') }}</h2><p>{{ t('newsletter_text') }}</p>
+      <form method="post" action="{{ url_for('shop.newsletter') }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="email" name="email" required placeholder="{{ t('email') }}" aria-label="{{ t('email') }}"><button class="btn red">{{ t('subscribe') }}</button></form>
+      {% if enabled_currencies()|length > 1 %}
+      <form method="post" action="{{ url_for('shop.currency') }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+        <select name="code" data-autosubmit aria-label="{{ t('currency') }}">{% for c in enabled_currencies() %}<option value="{{ c.code }}" {% if session.currency == c.code %}selected{% endif %}>{{ c.code }}</option>{% endfor %}</select><button class="btn ghost">{{ t('apply') }}</button></form>
+      <p class="small">{{ t('currency_note') }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="wrap foot-legal">© {{ store }} · {{ t('rights') }}</div>
+</footer>
+{% if wa_link() and not (request.endpoint or '').startswith('admin.') %}<a class="wa-float" href="{{ wa_link(t('wa_generic')) }}" target="_blank" rel="noopener" aria-label="WhatsApp">{{ icon('whatsapp') }}</a>{% endif %}
+</body>
+</html>

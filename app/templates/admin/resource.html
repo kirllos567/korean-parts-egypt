@@ -1,0 +1,13 @@
+{% extends "admin/layout.html" %}
+{% block panel %}
+<div class="head"><h1>{{ t(res.title) }}</h1>{% if res.create %}<a class="btn red" href="{{ url_for('admin.resource_edit', name=name, item='new') }}">{{ t('add') }}</a>{% endif %}</div>
+{% set related = {'variants': ['brands','models','generations','variants'], 'brands': ['brands','models','generations','variants'], 'models': ['brands','models','generations','variants'], 'generations': ['brands','models','generations','variants'], 'payments': ['payments','currencies'], 'currencies': ['payments','currencies'], 'content': ['content','homepage'], 'homepage': ['content','homepage']}.get(name) %}
+{% if related %}<nav class="tabs">{% for r in related %}<a href="{{ url_for('admin.resource', name=r) }}" {% if r == name %}aria-current="page"{% endif %}>{{ t({'variants':'vehicles','brands':'brand','models':'model','generations':'generation','homepage':'home'}.get(r, r)) if r != 'currencies' else t('currency') }}</a>{% endfor %}</nav>{% endif %}
+<form class="inline"><input name="q" value="{{ q }}" aria-label="{{ t('search') }}"><button class="btn ghost">{{ t('search') }}</button></form>
+<div class="table"><table><thead><tr>{% for col in res.columns %}<th>{% for f in res.fields if f[0] == col %}{{ t(f[2]) }}{% else %}{{ t(col) }}{% endfor %}</th>{% endfor %}<th></th></tr></thead><tbody>
+{% for row in rows %}<tr>{% for col in res.columns %}{% set v = row[col] %}<td>{% if v is sameas true %}{{ t('yes') }}{% elif v is sameas false %}{{ t('no') }}{% elif v is none %}—{% elif col in labels %}{{ labels[col].get(v, v) }}{% else %}{{ (v|string)|truncate(60) }}{% endif %}</td>{% endfor %}
+<td><a href="{{ url_for('admin.resource_edit', name=name, item=row.key if res.table == 'translations' else row.id) }}">{{ t('edit') }}</a></td></tr>
+{% else %}<tr><td colspan="{{ res.columns|length + 1 }}">{{ t('no_results') }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="pager">{% if page > 1 %}<a href="{{ page_url(page=page-1) }}">{{ t('prev') }}</a>{% endif %}{% if more %}<a href="{{ page_url(page=page+1) }}">{{ t('next') }}</a>{% endif %}</p>
+{% endblock %}

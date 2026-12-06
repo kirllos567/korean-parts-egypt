@@ -1,0 +1,66 @@
+{% extends "admin/layout.html" %}
+{% from "partials/macros.html" import field, csrf %}
+{% block panel %}
+<div class="head"><h1>{{ t('products') }} — {{ t('edit') if p else t('add') }}</h1>{% if p %}{% if visible %}<a href="{{ url_for('shop.product', slug=p.slug) }}">{{ t('view') }}</a>{% else %}<span class="muted">{{ t('in_store') }}: {{ t('no') }}</span>{% endif %}{% endif %}</div>
+{% macro select(name, label, options, blank=false) %}<label class="field"><span>{{ label }}</span><select name="{{ name }}">{% if blank %}<option value="">—</option>{% endif %}{% for value, text in options %}<option value="{{ value }}" {% if v.get(name)|string == value|string %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>{% endmacro %}
+<form method="post" class="form">{{ csrf() }}
+  <div class="two">
+    {{ field('sku', t('sku'), v.get('sku'), required=true, extra='dir="ltr"') }}
+    {{ field('oem_number', t('oem_number'), v.get('oem_number'), extra='dir="ltr"') }}
+    {{ field('name_ar', t('name_ar'), v.get('name_ar'), required=true, extra='dir="rtl"') }}
+    {{ field('name_en', t('name_en'), v.get('name_en'), extra='dir="ltr"') }}
+    {% set cat_options = [] %}{% for c in categories %}{% set _ = cat_options.append((c.id, pick(c, 'name'))) %}{% endfor %}
+    {% set brand_options = [] %}{% for b in brands %}{% set _ = brand_options.append((b.id, pick(b, 'name'))) %}{% endfor %}
+    {{ select('category_id', t('category'), cat_options) }}
+    {{ select('brand_id', t('brand'), brand_options, true) }}
+    {{ field('manufacturer', t('manufacturer'), v.get('manufacturer'), required=true, extra='list="maker-list"') }}
+    <datalist id="maker-list">{% for m in makers %}<option value="{{ m.name }}">{% endfor %}</datalist>
+    {{ field('origin_country', t('origin'), v.get('origin_country')) }}
+    {{ select('condition', t('condition'), [('unverified', t('unverified')), ('new', t('new')), ('used', t('used')), ('refurbished', t('refurbished'))]) }}
+    {{ select('authenticity', t('authenticity'), [('unverified', t('unverified')), ('aftermarket', t('aftermarket')), ('genuine_oem', t('genuine_oem'))]) }}
+    {{ select('product_type', t('product_type'), [('part', t('part')), ('accessory', t('accessory')), ('maintenance', t('maintenance'))]) }}
+    {{ field('price', t('price') ~ ' (EGP)', v.get('price'), required=true, extra='inputmode="decimal"') }}
+    {{ field('sale_price', t('sale_price'), v.get('sale_price'), extra='inputmode="decimal"') }}
+    {{ field('cost', t('cost'), v.get('cost'), extra='inputmode="decimal"') }}
+    {{ select('availability', t('availability'), [('available', t('bulk_available')), ('temporarily_out', t('temporarily_out')), ('unavailable', t('unavailable')), ('discontinued', t('discontinued'))]) }}
+    {{ field('quantity', t('counted_quantity'), v.get('quantity') if request.method == 'POST' else (stock if stock is not none else ''), 'number', extra='min="0"') }}
+    <input type="hidden" name="quantity_was" value="{{ v.get('quantity_was') if request.method == 'POST' else (stock if stock is not none else '') }}">
+    {{ field('low_stock_at', t('low_stock_at'), v.get('low_stock_at') if request.method == 'POST' else (low_stock_at if low_stock_at is not none else 2), 'number', extra='min="0"') }}
+    {{ field('warranty_ar', t('warranty') ~ ' (AR)', v.get('warranty_ar')) }}
+    {{ field('warranty_en', t('warranty') ~ ' (EN)', v.get('warranty_en')) }}
+    {{ field('shipping_ar', t('shipping_info') ~ ' (AR)', v.get('shipping_ar')) }}
+    {{ field('shipping_en', t('shipping_info') ~ ' (EN)', v.get('shipping_en')) }}
+  </div>
+  {{ field('description_ar', t('desc_ar'), v.get('description_ar'), 'textarea', extra='dir="rtl"') }}
+  {{ field('description_en', t('desc_en'), v.get('description_en'), 'textarea', extra='dir="ltr"') }}
+  {% for name, label in [('is_active','active'), ('auto_publish','auto_publish'), ('is_featured','featured'), ('is_sample','sample_badge'), ('translation_review','needs_translation_review'), ('category_review','needs_category_review'), ('unverify','bulk_stock_unverified')] %}<label class="check"><input type="checkbox" name="{{ name }}" {% if v.get(name) %}checked{% endif %}> {{ t(label) }}</label>{% endfor %}
+  <input type="hidden" name="is_active_was" value="{{ v.get('is_active_was') if request.method == 'POST' else ('1' if v.get('is_active') else '') }}">
+  <button class="btn red">{{ t('save') }}</button>
+</form>
+{% if source %}
+<section class="panel"><h2>{{ t('original_values') }}</h2>
+  <div class="table"><table><tr><th></th><th>{{ t('first_import') }}</th><th>{{ t('latest_file') }}</th></tr>
+  <tr><th>{{ t('sku') }}</th><td colspan="2"><bdi dir="ltr">{{ source.code }}</bdi></td></tr>
+  <tr><th>{{ t('manufacturer') }}</th><td><bdi>{{ source.original_manufacturer }}</bdi></td><td><bdi>{{ source.file_manufacturer }}</bdi></td></tr>
+  <tr><th>{{ t('name_ar') }}</th><td dir="rtl" class="pre">{{ source.original_name }}</td><td dir="rtl" class="pre">{{ source.file_name }}</td></tr>
+  <tr><th>{{ t('price') }}</th><td>{{ money(source.original_price) }}</td><td>{{ money(source.file_price) }}</td></tr></table></div>
+</section>
+{% endif %}
+{% if p %}
+<h2>{{ t('images') }}</h2>
+<div class="image-admin">{% for im in images %}<div class="panel"><img src="{{ im.url }}" alt="">{% if loop.first %}<p class="tag oem">{{ t('main_image') }}</p>{% endif %}
+  <form method="post" action="{{ url_for('admin.product_action', pid=p.id, action='main-image') }}">{{ csrf() }}<input type="hidden" name="image_id" value="{{ im.id }}">{% if not loop.first %}<button class="link">{{ t('make_main') }}</button>{% endif %}</form>
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('admin.product_action', pid=p.id, action='replace-image') }}">{{ csrf() }}<input type="hidden" name="image_id" value="{{ im.id }}"><input type="file" name="image" required accept="image/jpeg,image/png,image/webp"><button class="link">{{ t('replace') }}</button></form>
+  <form method="post" action="{{ url_for('admin.product_action', pid=p.id, action='delete-image') }}">{{ csrf() }}<input type="hidden" name="image_id" value="{{ im.id }}"><button class="link">{{ t('remove') }}</button></form>
+</div>{% else %}<p class="muted">{{ t('no_images') }}</p>{% endfor %}</div>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('admin.product_action', pid=p.id, action='images') }}" class="inline">{{ csrf() }}<input type="file" name="images" multiple required accept="image/jpeg,image/png,image/webp"><button class="btn">{{ t('upload_images') }}</button></form>
+<p><a href="{{ url_for('admin.inventory', q=p.sku) }}">{{ t('inventory') }}</a> · <a href="{{ url_for('admin.movements', q=p.sku) }}">{{ t('stock_history') }}</a> · <a href="{{ url_for('admin.resource', name='oem', q=v.get('oem_number')) }}">{{ t('oem') }}</a></p>
+<h2>{{ t('fitment') }}</h2>
+{% for f in fitment %}<form method="post" action="{{ url_for('admin.product_action', pid=p.id, action='delete-fitment') }}" class="inline">{{ csrf() }}<span><bdi dir="ltr">{{ f.label }}</bdi> · {{ t('verified') if f.verified else t('pending') }}{% if f.source %} ({{ f.source }}){% endif %}</span><button class="link" name="fitment_id" value="{{ f.id }}">{{ t('delete') }}</button></form>{% endfor %}
+<form method="post" action="{{ url_for('admin.product_action', pid=p.id, action='add-fitment') }}" class="form">{{ csrf() }}
+  <label class="field"><span>{{ t('vehicles') }}</span><select name="vehicle_id" required>{% for x in variants %}<option value="{{ x.id }}">{{ x.label }}</option>{% endfor %}</select></label>
+  {{ field('source', t('source')) }}<label class="check"><input type="checkbox" name="verified"> {{ t('verified') }}</label><button class="btn">{{ t('add') }}</button></form>
+{% if p.archived_at %}<form method="post" action="{{ url_for('admin.product_action', pid=p.id, action='restore') }}"><p class="note warn">{{ t('archived') }}</p>{{ csrf() }}<button class="btn">{{ t('bulk_restore') }}</button></form>
+{% else %}<form method="post" action="{{ url_for('admin.product_action', pid=p.id, action='archive') }}">{{ csrf() }}<label class="check"><input type="checkbox" name="confirm" required> {{ t('confirm_archive') }}</label><p class="small">{{ t('archive_note') }}</p><button class="btn ghost">{{ t('bulk_archive') }}</button></form>{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field, csrf, icon %}
+{% block title %}{{ t('request_kind_' ~ kind) }} | {{ setting('store_name') }}{% endblock %}
+{% block main %}
+<section class="wrap section narrow">
+  <h1>{{ t('cant_find') }}</h1>
+  {% if done %}
+    <div class="empty"><p>{{ t('request_sent') }}: <strong><bdi dir="ltr">{{ done.number }}</bdi></strong></p>
+    {% if wa_link() %}<a class="btn wa" href="{{ wa_link(done.message) }}" target="_blank" rel="noopener">{{ icon('whatsapp') }} {{ t('send_on_whatsapp') }}</a>{% endif %}
+    <a class="btn ghost" href="{{ url_for('shop.home') }}">{{ t('back_home') }}</a></div>
+  {% else %}
+  <p class="note">{{ t('vin_disclaimer') }}</p>
+  {% set v = request.form if request.method == 'POST' else request.args %}
+  <form method="post" enctype="multipart/form-data" class="form" action="{{ url_for('shop.service_request') }}">{{ csrf() }}
+    <input type="hidden" name="product" value="{{ product.id if product else '' }}">
+    <label class="field"><span>{{ t('request_type') }}</span><select name="kind">{% for k in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ t('request_kind_' ~ k) }}</option>{% endfor %}</select></label>
+    {% if product %}<p class="note">{{ pick(product, 'name') }} — <bdi dir="ltr">{{ product.oem_number or product.sku }}</bdi></p>{% endif %}
+    {{ field('vin', t('vin_optional'), v.get('vin'), extra='dir="ltr" maxlength="20" autocomplete="off"') }}
+    <div class="two">
+      <label class="field"><span>{{ t('brand') }}</span><input name="brand" value="{{ v.get('brand', '') }}" list="brand-list"><datalist id="brand-list">{% for b in brands %}<option value="{{ pick(b, 'name') }}">{% endfor %}</datalist></label>
+      {{ field('model', t('model'), v.get('model')) }}
+      {{ field('year', t('year'), v.get('year'), 'number', extra='min="1980" max="2100"') }}
+      {{ field('engine', t('engine_info'), v.get('engine')) }}
+    </div>
+    {{ field('part_needed', t('part_needed'), v.get('part_needed') or (pick(product, 'name') if product else ''), 'textarea', true) }}
+    {{ field('part_number', t('part_number_known'), v.get('part_number') or (product.oem_number if product else ''), extra='dir="ltr"') }}
+    {{ field('notes', t('notes'), v.get('notes'), 'textarea') }}
+    <label class="field"><span>{{ t('attachments') }}</span><input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+    <div class="two">
+      {{ field('full_name', t('full_name'), v.get('full_name') or (g.user.full_name if g.user else '')) }}
+      {{ field('phone', t('phone'), v.get('phone') or (g.user.phone if g.user else ''), 'tel', true, 'dir="ltr"') }}
+      {{ field('whatsapp', t('whatsapp'), v.get('whatsapp'), 'tel', extra='dir="ltr"') }}
+    </div>
+    <button class="btn red">{{ t('submit') }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}
