@@ -65,12 +65,15 @@ def _ts(v):
 
 
 _CONVERT = {16: lambda v: v == "t", 20: int, 21: int, 23: int, 700: float, 701: float, 1700: Decimal,
-            1082: dt.date.fromisoformat, 1114: _ts, 1184: _ts, 114: json.loads, 3802: json.loads, 1009: _array}
+            1082: dt.date.fromisoformat, 1114: _ts, 1184: _ts, 114: json.loads, 3802: json.loads, 1009: _array,
+            17: lambda v: bytes.fromhex(v[2:])}
 
 
 def _encode(v):
     if v is None:
         return None
+    if isinstance(v, (bytes, bytearray)):
+        return ("\\x" + bytes(v).hex()).encode()
     if isinstance(v, bool):
         v = "t" if v else "f"
     elif isinstance(v, dict):

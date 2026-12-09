@@ -3,7 +3,7 @@ import io
 import secrets
 from datetime import date
 
-from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request, send_from_directory, url_for
+from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request, send_file, url_for
 
 from .. import validators as V
 from ..db import DBError, IntegrityError
@@ -308,7 +308,7 @@ def product_edit(item):
 def remove_upload(url):
     """Delete an uploaded file once no product uses it."""
     if url.startswith("/media/") and not db().one("SELECT 1 FROM product_images WHERE url=$1", url):
-        (current_app.public_dir / url.rsplit("/", 1)[-1]).unlink(missing_ok=True)
+        files.delete_blob(db(), url.rsplit("/", 1)[-1])
 
 
 @bp.post("/products/<int:pid>/<action>")
@@ -321,7 +321,7 @@ def product_action(pid, action):
         for storage in request.files.getlist("images")[:8]:
             if storage.filename:
                 try:
-                    name = files.save_public_image(storage, current_app.public_dir)
+                    name = files.save_public_image(storage, db())
                 except files.UploadError:
                     fail("err_file")
                     continue
@@ -338,7 +338,7 @@ def product_action(pid, action):
             if action == "replace-image":
                 storage = request.files.get("image")
                 try:
-                    name = files.save_public_image(storage, current_app.public_dir) if storage and storage.filename else None
+                    name = files.save_public_image(storage, db()) if storage and storage.filename else None
                 except files.UploadError:
                     name = None
                 if not name:
@@ -593,8 +593,8 @@ def attachment(aid):
     if not has_permission(g.user, "requests" if row["owner_type"] == "request" else "wholesale"):
         abort(403)
     audit("download", "attachments", aid)
-    return send_from_directory(current_app.private_dir, row["stored_name"], as_attachment=True,
-                               download_name=row["original_name"], mimetype=row["mime"])
+    blob = files.get_blob(db(), row["stored_name"], private=True) or abort(404)
+    return send_file(io.BytesIO(blob["data"]), as_attachment=True, download_name=row["original_name"], mimetype=row["mime"])
 
 
 # ---------------------------------------------------------------- requests & quotations
@@ -671,7 +671,7 @@ def settings():
         upload = request.files.get("hero_image")
         if upload and upload.filename:
             try:
-                values["hero_image"] = url_for("media", name=files.save_public_image(upload, current_app.public_dir, 2200))
+                values["hero_image"] = url_for("media", name=files.save_public_image(upload, db(), 2200))
             except files.UploadError:
                 fail("err_file")
         elif request.form.get("remove_hero"):

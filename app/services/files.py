@@ -37,10 +37,21 @@ def _reencode(data, max_side):
         raise UploadError("type") from exc
 
 
-def save_public_image(storage, directory, max_side=1600):
+def put_blob(db, name, mime, data, private=False):
+    db.execute("INSERT INTO file_blobs (name, private, mime, data) VALUES ($1, $2, $3, $4)", name, private, mime, data)
+
+
+def get_blob(db, name, private=False):
+    return db.one("SELECT mime, data FROM file_blobs WHERE private=$1 AND name=$2", private, name)
+
+
+def delete_blob(db, name, private=False):
+    db.execute("DELETE FROM file_blobs WHERE private=$1 AND name=$2", private, name)
+
+
+def save_public_image(storage, db, max_side=1600):
     name = secrets.token_hex(16) + ".webp"
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / name).write_bytes(_reencode(_read(storage), max_side))
+    put_blob(db, name, "image/webp", _reencode(_read(storage), max_side))
     return name
 
 
@@ -57,9 +68,8 @@ def prepare_attachments(files, limit=4):
     return prepared
 
 
-def store_attachments(db, directory, prepared, owner_type, owner_id):
-    directory.mkdir(parents=True, exist_ok=True)
+def store_attachments(db, prepared, owner_type, owner_id):
     for stored, original, mime, data in prepared:
-        (directory / stored).write_bytes(data)
+        put_blob(db, stored, mime, data, private=True)
         db.insert("attachments", {"owner_type": owner_type, "owner_id": owner_id, "stored_name": stored,
                                   "original_name": original, "mime": mime})

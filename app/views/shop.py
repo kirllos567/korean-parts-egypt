@@ -197,7 +197,7 @@ def service_request():
                     "engine": f["engine"][:80] or None, "part_needed": f["part_needed"][:4000],
                     "part_number": f["part_number"][:80] or None, "notes": f["notes"][:2000] or None,
                     "phone": phone, "whatsapp": wa})
-                files.store_attachments(db(), current_app.private_dir, prepared, "request", rid)
+                files.store_attachments(db(), prepared, "request", rid)
             notify.send(db(), current_app.config, g.settings.get("email"), f"New request {number}",
                         f"Request {number} ({kind}) from {phone}")
             done = {"number": number, "message": " | ".join(filter(None, [
@@ -248,7 +248,7 @@ def wholesale():
                     "user_id": g.user["id"], "business_name": f["business_name"][:150], "business_type": f["business_type"],
                     "governorate_code": gov["code"], "address": f["address"][:300], "phone": phone,
                     "tax_id": f["tax_id"][:60] or None, "notes": f["notes"][:2000] or None})
-                files.store_attachments(db(), current_app.private_dir, prepared, "wholesale", aid)
+                files.store_attachments(db(), prepared, "wholesale", aid)
             flash(current_app.t("saved_ok"), "ok")
             return redirect(url_for("shop.wholesale"))
     return render_template("shop/wholesale.html", application=application, types=BUSINESS_TYPES,

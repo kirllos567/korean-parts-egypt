@@ -7,12 +7,13 @@ from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import quote
 
-from flask import Flask, Response, abort, g, redirect, render_template, request, send_from_directory, session, url_for
+from flask import Flask, Response, abort, g, redirect, render_template, request, session, url_for
 from markupsafe import Markup, escape
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .db import Database
+from .services import files
 from .i18n import LANGS, translate
 from .security import check_csrf, csrf_token, has_permission
 
@@ -78,8 +79,6 @@ def create_app(overrides=None):
             app.wsgi_app = client_ip_from(app.wsgi_app, app.config["CLIENT_IP_HEADER"])
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     app.db = Database(app.config["DATABASE_URL"])
-    app.public_dir = Path(app.config["UPLOAD_DIR"]) / "public"
-    app.private_dir = Path(app.config["UPLOAD_DIR"]) / "private"
     logging.basicConfig(level=logging.INFO if production else logging.DEBUG)
 
     from .views import account, admin, checkout, shop
@@ -114,7 +113,10 @@ def create_app(overrides=None):
 
     @app.get("/media/<path:name>")
     def media(name):
-        return send_from_directory(app.public_dir, name, max_age=60 * 60 * 24 * 365)
+        blob = files.get_blob(app.db, name) or abort(404)
+        response = Response(blob["data"], mimetype=blob["mime"])
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
     @app.before_request
     def prepare():
