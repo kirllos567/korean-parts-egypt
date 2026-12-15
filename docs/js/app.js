@@ -9,11 +9,12 @@ async function render() {
   const seg = path.split("/").filter(Boolean);
   let view;
   if (seg[0] === "admin") {
-    const admin = await import("./admin.js");
-    admin.setRoute(render);
+    const admin = await import("./admin.js"), biz = await import("./admin_biz.js");
+    admin.setRoute(render); biz.setRoute(render);
     await admin.session();
     const [, page, id] = seg;
-    view = !page ? admin.dashboard() : page === "login" ? admin.login() : page === "orders" ? admin.orders(params) : page === "order" ? admin.orderDetail(id)
+    view = !page ? biz.dashboard(params) : page === "login" ? admin.login() : page === "orders" ? biz.orders(params) : page === "order" ? biz.orderDetail(id, params)
+      : page === "customers" ? biz.customers(params) : page === "customer" ? biz.customerDetail(id) : page === "reports" ? biz.reports(params) : page === "invoice" ? biz.invoice(id, params) : page === "audit" ? biz.auditPage()
       : page === "products" ? admin.products(params) : page === "product" ? admin.productForm(id || "new") : page === "inquiries" ? admin.inquiries(params)
       : page === "count" ? admin.count(params) : page === "import" ? admin.importPage() : page === "pages" ? admin.pagesAdmin() : page === "settings" ? admin.settingsPage() : shop.notFound();
   } else {

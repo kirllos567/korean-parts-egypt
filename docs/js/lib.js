@@ -45,6 +45,31 @@ const EXTRA = {
   inq_vin_title: { ar: "ابعت رقم الشاسيه أو القطعة المطلوبة", en: "Send your VIN or the part you need" },
   contact_title: { ar: "اتصل بينا", en: "Contact us" },
   thanks: { ar: "شكرًا! هنرد عليك قريبًا.", en: "Thank you! We will reply soon." },
+  partially_paid: { ar: "مدفوع جزئيًا", en: "Partially paid" },
+  ready_for_delivery: { ar: "جاهز للتسليم", en: "Ready for delivery" },
+  delivery_fee: { ar: "مصاريف التوصيل", en: "Delivery fee" },
+  qty_unavailable: { ar: "الكمية المطلوبة مش متاحة حاليًا.", en: "The requested quantity is not available right now." },
+  continue_shopping: { ar: "كمّل تسوق", en: "Continue shopping" },
+  clear_cart: { ar: "فضّي السلة", en: "Clear cart" },
+  total_qty: { ar: "إجمالي القطع", en: "Total items" },
+  fix_cart: { ar: "عدّل الكميات المتاحة في السلة عشان تكمّل الطلب.", en: "Adjust the unavailable quantities to continue." },
+  whatsapp_if_different: { ar: "رقم واتساب (لو مختلف)", en: "WhatsApp number (if different)" },
+  contact_method: { ar: "طريقة التواصل المفضلة", en: "Preferred contact method" },
+  contact_phone: { ar: "مكالمة", en: "Phone call" },
+  contact_whatsapp: { ar: "واتساب", en: "WhatsApp" },
+  contact_either: { ar: "أي وسيلة", en: "Either" },
+  amount_paid: { ar: "المدفوع", en: "Paid" },
+  balance: { ar: "المتبقي", en: "Balance" },
+  bad_name: { ar: "اكتب اسمك بالكامل.", en: "Please enter your full name." },
+  err_insufficient: { ar: "المخزون مش كفاية لتأكيد الطلب. كود:", en: "Not enough stock to confirm this order. SKU:" },
+  err_closed: { ar: "الطلب ملغي أو مرتجع ومينفعش يتعدل.", en: "This order is cancelled or returned and cannot be changed." },
+  err_paid: { ar: "الطلب مدفوع بالكامل.", en: "This order is already fully paid." },
+  err_amount: { ar: "المبلغ غير صحيح.", en: "Invalid amount." },
+  err_reason: { ar: "اكتب سبب التصحيح.", en: "A reason is required." },
+  err_reversed: { ar: "الدفعة دي اتعكست قبل كده.", en: "This payment has already been reversed." },
+  err_phone_used: { ar: "الرقم ده مسجل لعميل تاني.", en: "This phone number belongs to another customer." },
+  err_nochange: { ar: "الطلب في نفس الحالة دي بالفعل.", en: "The order is already in this status." },
+  err_final: { ar: "الطلب الملغي أو المرتجع حالته نهائية. اعمل طلب جديد.", en: "Cancelled or returned orders are final. Create a new order." },
   ref_number: { ar: "رقم الطلب", en: "Reference" },
 };
 export async function loadStrings() { STR = await (await fetch("js/strings.json")).json(); }
@@ -77,7 +102,17 @@ export function errText(e) {
   if (m.includes("rate_limited")) return t("rate_limited");
   if (m.includes("out_of_stock")) return t("out_of_stock_err");
   if (m.includes("prices_not_published")) return t("prices_not_published");
-  if (m.includes("phone")) return t("bad_phone");
+  if (m.includes("bad_phone") || m.includes("phone_check") || m.includes("orders_phone")) return t("bad_phone");
+  const ins = m.match(/insufficient_stock:(\S+)/); if (ins) return t("err_insufficient") + " " + ins[1];
+  if (m.includes("order_already_released")) return t("err_final");
+  if (m.includes("order_closed")) return t("err_closed");
+  if (m.includes("already_paid")) return t("err_paid");
+  if (m.includes("bad_amount") || m.includes("bad_method") || m.includes("bad_date")) return t("err_amount");
+  if (m.includes("reason_required")) return t("err_reason");
+  if (m.includes("already_reversed")) return t("err_reversed");
+  if (m.includes("phone_in_use")) return t("err_phone_used");
+  if (m.includes("no_change")) return t("err_nochange");
+  if (m.includes("bad_name")) return t("bad_name");
   if (m.includes("bad_quantity")) return t("qty_limited");
   if (m.includes("forbidden") || m.includes("permission denied") || m.includes("row-level")) return t("err_403");
   return t("err_generic");

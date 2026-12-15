@@ -13,3 +13,5 @@ data/*.xlsx
 __pycache__/
 tests_e2e/shots/
 *.pyc
+# Owner's catalog import (contains the private price list): run in Supabase only, never commit
+supabase/05_catalog_import.sql

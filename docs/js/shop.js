@@ -65,11 +65,11 @@ export function card(p) {
       p.oem_number && h("p", { class: "partno" }, h("span", {}, "OEM "), h("bdi", { dir: "ltr" }, p.oem_number)),
       p.manufacturer && h("p", { class: "muted small" }, h("bdi", {}, p.manufacturer)),
       priceEl(p),
-      h("p", {}, h("span", { class: "stock " + (p.stock <= 2 ? "low" : "in") }, p.stock <= 2 ? t("low_left") : t("in_stock"))),
+      h("p", {}, h("span", { class: "stock in" }, t("in_stock"))),
       h("div", { class: "card-foot" }, h("a", { class: "btn ghost small-btn", href: "#/p/" + p.id }, t("view_details")), addButton(p, true))));
 }
 const grid = (items) => h("div", { class: "grid" }, items.map(card));
-const LIST = "id,sku,name_ar,name_en,manufacturer,oem_number,condition,authenticity,price,sale_price,stock,images,category_id,is_featured";
+const LIST = "id,sku,name_ar,name_en,manufacturer,oem_number,condition,authenticity,price,sale_price,in_stock,images,category_id,is_featured";
 
 async function categories() { return (await sb.from("categories").select("*").eq("is_active", true).order("sort")).data || []; }
 
@@ -77,8 +77,8 @@ async function categories() { return (await sb.from("categories").select("*").eq
 export async function home() {
   const [cats, featured, newest] = await Promise.all([
     categories(),
-    sb.from("products").select(LIST).eq("is_featured", true).gt("stock", 0).eq("is_active", true).limit(8),
-    sb.from("products").select(LIST).gt("stock", 0).eq("is_active", true).order("created_at", { ascending: false }).limit(8)]);
+    sb.from("products").select(LIST).eq("is_featured", true).eq("in_stock", true).eq("is_active", true).limit(8),
+    sb.from("products").select(LIST).eq("in_stock", true).eq("is_active", true).order("created_at", { ascending: false }).limit(8)]);
   const hero = h("section", { class: "hero", style: settings.hero_image ? `--photo:url('${encodeURI(settings.hero_image)}')` : false },
     h("div", { class: "wrap hero-grid" },
       h("div", { class: "hero-copy" }, h("h1", {}, setting("hero_title")), h("p", {}, setting("hero_text")),
@@ -104,7 +104,7 @@ export async function catalog(params, oemMode) {
   const q = (params.get("q") || "").trim().slice(0, 80), cat = params.get("category") || "", sort = params.get("sort") || "newest", page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
   const auth = params.get("authenticity") || "";
   const cats = await categories();
-  let query = sb.from("products").select(LIST, { count: "exact" }).eq("is_active", true).gt("stock", 0);
+  let query = sb.from("products").select(LIST, { count: "exact" }).eq("is_active", true).eq("in_stock", true);
   if (cat) { const c = cats.find((x) => x.slug === cat); if (c) query = query.eq("category_id", c.id); }
   if (["genuine_oem", "aftermarket"].includes(auth)) query = query.eq("authenticity", auth);
   if (q) {
@@ -132,10 +132,10 @@ export async function catalog(params, oemMode) {
 
 // ---------------------------------------------------------------- product page
 export async function product(id) {
-  const { data: p } = await sb.from("products").select("*").eq("id", id).eq("is_active", true).gt("stock", 0).maybeSingle();
+  const { data: p } = await sb.from("products").select(LIST + ",description_ar,description_en").eq("id", id).eq("is_active", true).eq("in_stock", true).maybeSingle();
   if (!p) return layout(h("div", { class: "wrap section empty" }, h("h1", {}, t("err_404")), h("a", { class: "btn red", href: "#/catalog" }, t("catalog"))));
   document.title = pname(p) + " | " + (setting("store_name") || "");
-  const qty = h("input", { type: "number", min: 1, max: Math.min(p.stock, 20), value: 1, "aria-label": t("quantity") });
+  const qty = h("input", { type: "number", min: 1, max: 20, value: 1, "aria-label": t("quantity") });
   const main = h("img", { id: "main-image", src: p.images?.[0] || "", alt: pname(p), hidden: !p.images?.length });
   const specs = [["sku", p.sku], ["oem_number", p.oem_number], ["manufacturer", p.manufacturer], ["authenticity", p.authenticity !== "unverified" && t(p.authenticity)], ["condition", p.condition !== "unverified" && t(p.condition)]].filter(([, v]) => v);
   const wa = waLink(t("wa_product") + " " + pname(p) + " (" + p.sku + ")");
@@ -145,7 +145,7 @@ export async function product(id) {
       h("div", {}, h("div", { class: "gallery-main" }, main, !p.images?.length && h("span", { class: "icon" }, "⚙")),
         p.images?.length > 1 && h("div", { class: "thumbs" }, p.images.map((u) => h("button", { type: "button", onclick: () => (main.src = u) }, h("img", { src: u, alt: "" }))))),
       h("div", { class: "buy" }, badges(p), h("h1", {}, pname(p)), priceEl(p, true),
-        h("p", {}, h("span", { class: "stock " + (p.stock <= 2 ? "low" : "in") }, p.stock <= 2 ? t("low_left") : t("in_stock"))),
+        h("p", {}, h("span", { class: "stock in" }, t("in_stock"))),
         pricesPublished() ? h("div", { class: "inline" }, qty, h("button", { class: "btn red", type: "button", onclick: () => { cart.add(p.id, Math.max(1, Math.min(parseInt(qty.value, 10) || 1, 20))); go("#/cart"); } }, t("add_cart"))) : addButton(p),
         wa && h("p", {}, h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp"))),
         h("p", { class: "note" }, t("fitment_note")),
@@ -157,59 +157,96 @@ export async function product(id) {
 async function cartLines() {
   const items = cart.get();
   if (!items.length) return [];
-  const { data } = await sb.from("products").select("id,sku,name_ar,name_en,price,sale_price,stock,images,is_active").in("id", items.map((i) => i.id));
+  const { data } = await sb.from("products").select("id,sku,name_ar,name_en,price,sale_price,in_stock,images,is_active").in("id", items.map((i) => i.id));
   const by = Object.fromEntries((data || []).map((p) => [p.id, p]));
-  return items.map((i) => ({ ...i, p: by[i.id] })).filter((l) => l.p && l.p.is_active && l.p.stock > 0).map((l) => ({ ...l, qty: Math.min(l.qty, l.p.stock) }));
+  const lines = items.map((i) => ({ ...i, p: by[i.id] })).filter((l) => l.p && l.p.is_active && l.p.in_stock);
+  // Ask the server whether each quantity is available. It answers yes/no only; real stock numbers are never sent to customers.
+  if (lines.length) {
+    const { data: chk } = await sb.rpc("check_cart", { p_items: lines.map((l) => ({ product_id: l.id, qty: l.qty })) });
+    const ok = Object.fromEntries((chk || []).map((c) => [c.product_id, c.ok]));
+    lines.forEach((l) => (l.ok = ok[l.id] !== false));
+  }
+  return lines;
 }
+const unitPrice = (p) => p.sale_price ?? p.price;
+const defaultFee = () => Number(settings.default_shipping_fee || 0);
 export async function cartPage() {
   const lines = await cartLines();
-  if (lines.length !== cart.get().length || lines.some((l, i) => l.qty !== cart.get()[i]?.qty)) cart.set(lines.map(({ id, qty }) => ({ id, qty })));
+  const keep = lines.map(({ id, qty }) => ({ id, qty }));
+  if (JSON.stringify(keep) !== JSON.stringify(cart.get())) cart.set(keep);   // drop products that are no longer available
   if (!lines.length) return layout(h("section", { class: "wrap section empty" }, h("h1", {}, t("cart")), h("p", {}, t("cart_empty")), h("a", { class: "btn red", href: "#/catalog" }, t("catalog"))));
-  const sub = lines.reduce((n, l) => n + (l.p.sale_price ?? l.p.price) * l.qty, 0);
+  const sub = lines.reduce((n, l) => n + unitPrice(l.p) * l.qty, 0), units = lines.reduce((n, l) => n + l.qty, 0), fee = defaultFee(), allOk = lines.every((l) => l.ok);
+  const setQty = async (l, q) => {
+    q = Math.max(1, Math.min(q, 20));
+    if (q > l.qty) {
+      const { data: chk } = await sb.rpc("check_cart", { p_items: [{ product_id: l.id, qty: q }] });
+      if (!chk?.[0]?.ok) { flash(t("qty_unavailable"), "error"); return route(); }
+    }
+    cart.setQty(l.id, q); route();
+  };
   return layout(h("section", { class: "wrap section" }, h("h1", {}, t("cart")),
     h("div", { class: "split" }, h("div", {}, lines.map((l) => h("div", { class: "panel row line" },
       l.p.images?.[0] && h("img", { class: "line-img", src: l.p.images[0], alt: "", width: 64, height: 64 }),
-      h("div", {}, h("p", {}, h("a", { href: "#/p/" + l.p.id }, pname(l.p))), h("p", { class: "muted small" }, h("bdi", { dir: "ltr" }, l.p.sku)), h("p", { class: "price" }, money(l.p.sale_price ?? l.p.price))),
-      h("input", { class: "line-qty", type: "number", min: 1, max: Math.min(l.p.stock, 20), value: l.qty, "aria-label": t("quantity"), onchange: (e) => { cart.setQty(l.id, Math.max(1, Math.min(parseInt(e.target.value, 10) || 1, l.p.stock, 20))); route(); } }),
-      h("button", { class: "btn ghost small-btn", onclick: () => { cart.remove(l.id); route(); } }, t("remove"))))),
-      h("aside", { class: "panel totals" }, h("p", {}, t("subtotal"), ": ", h("strong", {}, money(sub))), h("p", { class: "muted small" }, t("shipping_tbc")), h("a", { class: "btn red block", href: "#/checkout" }, t("checkout"))))));
+      h("div", {}, h("p", {}, h("a", { href: "#/p/" + l.p.id }, pname(l.p))), h("p", { class: "muted small" }, t("sku") + " ", h("bdi", { dir: "ltr" }, l.p.sku)),
+        h("p", { class: "price" }, money(unitPrice(l.p)), " × ", l.qty, " = ", h("strong", {}, money(unitPrice(l.p) * l.qty))),
+        !l.ok && h("p", { class: "flash error" }, t("qty_unavailable"))),
+      h("div", { class: "qty-ctl" },
+        h("button", { class: "btn ghost small-btn", type: "button", "aria-label": "-", onclick: () => setQty(l, l.qty - 1), disabled: l.qty <= 1 }, "−"),
+        h("input", { class: "line-qty", type: "number", min: 1, max: 20, value: l.qty, "aria-label": t("quantity"), onchange: (e) => setQty(l, parseInt(e.target.value, 10) || 1) }),
+        h("button", { class: "btn ghost small-btn", type: "button", "aria-label": "+", onclick: () => setQty(l, l.qty + 1) }, "+")),
+      h("button", { class: "btn ghost small-btn", onclick: () => { cart.remove(l.id); route(); } }, t("remove")))),
+      h("p", {}, h("a", { class: "btn ghost", href: "#/catalog" }, t("continue_shopping")), " ", h("button", { class: "btn ghost", onclick: () => { if (confirm(t("clear_cart") + "?")) { cart.clear(); route(); } } }, t("clear_cart")))),
+      h("aside", { class: "panel totals" }, h("p", {}, t("total_qty"), ": ", h("strong", {}, units)), h("p", {}, t("subtotal"), ": ", h("strong", {}, money(sub))),
+        h("p", {}, t("delivery_fee"), ": ", fee ? h("strong", {}, money(fee)) : h("span", { class: "muted" }, t("shipping_tbc"))),
+        h("p", { class: "grand" }, t("total"), ": ", h("strong", {}, money(sub + fee))),
+        allOk ? h("a", { class: "btn red block", href: "#/checkout" }, t("checkout")) : h("p", { class: "muted small" }, t("fix_cart"))))));
 }
 let route = () => {};
 export const setRoute = (fn) => (route = fn);
 
 export async function checkout() {
   const lines = await cartLines();
-  if (!lines.length) return go("#/cart");
+  if (!lines.length || !lines.every((l) => l.ok)) return go("#/cart");
   const { data: govs } = await sb.from("governorates").select("*").eq("enabled", true).order("name_en");
-  const sub = lines.reduce((n, l) => n + (l.p.sale_price ?? l.p.price) * l.qty, 0);
-  const shipEl = h("p", {}, t("shipping_fee"), ": ", h("strong", {}, "—")), totalEl = h("p", { class: "grand" }, t("total"), ": ", h("strong", {}, money(sub)));
-  const gov = h("select", { name: "governorate_code", required: true, onchange: () => { const g = govs.find((x) => x.code === gov.value); const fee = g?.shipping_fee ?? Number(settings.default_shipping_fee || 0); shipEl.lastChild.textContent = g ? (g.shipping_fee == null && !settings.default_shipping_fee ? t("shipping_tbc") : money(fee)) : "—"; totalEl.lastChild.textContent = money(sub + (g ? fee : 0)); } },
+  const sub = lines.reduce((n, l) => n + unitPrice(l.p) * l.qty, 0);
+  // One idempotency key per checkout: a double click, refresh or retry can never create a second order.
+  let idem = sessionStorage.getItem("idemKey"); if (!idem) { idem = (crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2)); sessionStorage.setItem("idemKey", idem); }
+  const shipEl = h("p", {}, t("delivery_fee"), ": ", h("strong", {}, defaultFee() ? money(defaultFee()) : "—")), totalEl = h("p", { class: "grand" }, t("total"), ": ", h("strong", {}, money(sub + defaultFee())));
+  const gov = h("select", { name: "governorate_code", onchange: () => { const g = govs.find((x) => x.code === gov.value); const fee = g?.shipping_fee ?? defaultFee(); shipEl.lastChild.textContent = fee ? money(fee) : t("shipping_tbc"); totalEl.lastChild.textContent = money(sub + fee); } },
     h("option", { value: "" }, t("choose")), govs.map((g) => h("option", { value: g.code }, pick(g, "name"))));
   const btn = h("button", { class: "btn red block" }, t("place_order"));
+  let busy = false;
   const f = (name, label, attrs = {}) => h("label", { class: "field" }, h("span", {}, label), h("input", { name, maxLength: 200, ...attrs }));
+  const phoneRx = "^(\\+?20|0)?1[0125][0-9]{8}$";
   const form = h("form", { class: "form panel", onsubmit: async (e) => {
-    e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+    e.preventDefault(); if (busy) return; busy = true;
+    const d = Object.fromEntries(new FormData(e.target));
     btn.disabled = true; btn.textContent = t("loading");
-    const { data, error } = await sb.rpc("place_order", { p: { ...d, payment_method: "cod", items: lines.map((l) => ({ product_id: l.id, qty: l.qty })) } });
-    if (error) { flash(errText(error), "error"); btn.disabled = false; btn.textContent = t("place_order"); return; }
-    cart.clear(); sessionStorage.setItem("lastOrder", JSON.stringify({ ...data, phone: d.phone })); go("#/done");
+    const { data, error } = await sb.rpc("place_order", { p: { ...d, idempotency_key: idem, payment_method: "cod", items: lines.map((l) => ({ product_id: l.id, qty: l.qty })) } });
+    if (error) { flash(errText(error), "error"); busy = false; btn.disabled = false; btn.textContent = t("place_order"); return; }
+    sessionStorage.setItem("lastOrder", JSON.stringify({ ...data, phone: d.phone, subtotal: sub, lines: lines.map((l) => ({ name: pname(l.p), sku: l.p.sku, qty: l.qty, price: unitPrice(l.p) })) }));
+    sessionStorage.removeItem("idemKey"); cart.clear(); go("#/done");
   } },
     h("p", { class: "muted" }, t("guest_checkout")),
     f("full_name", t("full_name"), { required: true, minLength: 2, autocomplete: "name" }),
-    f("phone", t("phone"), { required: true, type: "tel", inputMode: "tel", dir: "ltr", pattern: "^(\\+?20|0)?1[0125][0-9]{8}$", title: t("bad_phone"), autocomplete: "tel" }),
+    f("phone", t("phone"), { required: true, type: "tel", inputMode: "tel", dir: "ltr", pattern: phoneRx, title: t("bad_phone"), autocomplete: "tel" }),
+    f("whatsapp", t("whatsapp_if_different"), { type: "tel", inputMode: "tel", dir: "ltr", pattern: phoneRx, title: t("bad_phone") }),
+    h("label", { class: "field" }, h("span", {}, t("contact_method")), h("select", { name: "contact_method" }, [["phone", "contact_phone"], ["whatsapp", "contact_whatsapp"], ["either", "contact_either"]].map(([v, k]) => h("option", { value: v }, t(k))))),
     f("email", t("email_optional"), { type: "email", autocomplete: "email" }),
     h("label", { class: "field" }, h("span", {}, t("governorate")), gov),
-    f("city", t("city"), { required: true }), f("address", t("address"), { required: true, minLength: 3, maxLength: 400, autocomplete: "street-address" }),
+    f("city", t("city")), f("address", t("address"), { maxLength: 400, autocomplete: "street-address" }),
     h("label", { class: "field" }, h("span", {}, t("notes")), h("textarea", { name: "notes", maxLength: 1000, rows: 3 })),
     h("p", { class: "pay" }, h("strong", {}, t("cod_only"))), btn);
   return layout(h("section", { class: "wrap section" }, h("h1", {}, t("checkout")), h("div", { class: "split" }, form,
-    h("aside", { class: "panel totals" }, h("h2", {}, t("order_summary")), lines.map((l) => h("p", { class: "sum-line" }, `${l.qty} × `, pname(l.p))), h("p", {}, t("subtotal"), ": ", h("strong", {}, money(sub))), shipEl, totalEl))));
+    h("aside", { class: "panel totals" }, h("h2", {}, t("order_summary")), lines.map((l) => h("p", { class: "sum-line" }, `${l.qty} × `, pname(l.p), " — ", money(unitPrice(l.p) * l.qty))), h("p", {}, t("subtotal"), ": ", h("strong", {}, money(sub))), shipEl, totalEl))));
 }
 export function done() {
   let o; try { o = JSON.parse(sessionStorage.getItem("lastOrder")); } catch {}
   if (!o) return go("#/");
   return layout(h("section", { class: "wrap section narrow center" }, h("h1", {}, t("order_received")), h("p", {}, t("order_received_text")),
-    h("p", { class: "ordernum" }, t("order_number"), ": ", h("strong", { class: "bignum", dir: "ltr" }, o.number)), h("p", {}, t("order_total"), ": ", h("strong", {}, money(o.total))),
+    h("p", { class: "ordernum" }, t("order_number"), ": ", h("strong", { class: "bignum", dir: "ltr" }, o.number)),
+    h("div", { class: "panel start" }, h("h2", {}, t("order_summary")), (o.lines || []).map((l) => h("p", { class: "sum-line" }, `${l.qty} × `, l.name, " — ", money(l.price * l.qty))),
+      h("p", {}, t("total"), ": ", h("strong", {}, money(o.total))), h("p", { class: "muted small" }, t("payment_status"), ": ", t("unpaid"), " · ", t("status"), ": ", t("pending"))),
     h("p", { class: "note" }, t("save_order_number")), h("a", { class: "btn red", href: "#/track" + qs({ number: o.number }) }, t("track_order"))));
 }
 
@@ -222,7 +259,7 @@ export async function track(params) {
     if (error) return out.replaceChildren(h("p", { class: "flash error" }, errText(error)));
     if (!data) return out.replaceChildren(h("p", { class: "flash error" }, t("not_found_order")));
     out.replaceChildren(h("div", { class: "panel" }, h("h2", {}, t("order_number") + " ", h("bdi", { dir: "ltr" }, data.number)), h("p", {}, t("status"), ": ", h("strong", {}, t(data.status))), h("p", {}, t("payment_status"), ": ", t(data.payment_status)),
-      data.items.map((i) => h("p", { class: "sum-line" }, `${i.quantity} × `, lang === "ar" ? i.name_ar : i.name_en || i.name_ar)), h("p", {}, t("total"), ": ", h("strong", {}, money(data.total))),
+      data.items.map((i) => h("p", { class: "sum-line" }, `${i.quantity} × `, lang === "ar" ? i.name_ar : i.name_en || i.name_ar)), h("p", {}, t("total"), ": ", h("strong", {}, money(data.total))), h("p", {}, t("amount_paid"), ": ", money(data.amount_paid), " · ", t("balance"), ": ", h("strong", {}, money(data.balance))),
       h("ol", { class: "timeline" }, data.events.map((ev) => h("li", {}, t(ev.status), " · ", date(ev.at))))));
   } }, h("p", { class: "muted" }, t("track_help")),
     h("label", { class: "field" }, h("span", {}, t("order_number")), h("input", { name: "number", required: true, dir: "ltr", value: params.get("number") || "", maxLength: 20 })),

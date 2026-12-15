@@ -10,6 +10,9 @@ Built only from free services: **GitHub** (code + hosting via GitHub Pages) and 
 
 Setup and launch steps: **SETUP.md**.
 
+## Features
+Cart and guest checkout, customer profiles (matched by phone), order management with status history, manual payments with automatic balances, stock deducted on confirmation, printable Arabic/English invoices, dashboard with date filters, reports and CSV export, audit log.
+
 ## How it works
 Customers are guests (no accounts). They browse, add to cart, and place a cash-on-delivery order; track it with order number + phone.
 Only people listed in the `staff` table can use `/#/admin`. All rules are enforced by Postgres (RLS and functions), not by hiding buttons:

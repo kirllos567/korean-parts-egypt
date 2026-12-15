@@ -37,13 +37,13 @@ select expect_error($$ select * from rate_limit $$, 'permission denied');
 -- place an order as a guest; prices come from the database, not the client
 select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"Nasr City","address":"1 Test Street","items":[{"product_id":1,"qty":2,"price":0.01}]}') ->> 'number' as order_number \gset
 select assert_true((select total from (select (track_order(:'order_number','01012345678') ->> 'total')::numeric total) t) = 200);
-select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":1,"qty":2}]}') $$, 'out_of_stock');   -- only 1 left
+select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":1,"qty":4}]}') $$, 'out_of_stock');   -- only 3 in stock
 select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":2,"qty":1}]}') $$, 'out_of_stock');   -- stock never counted
 select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":3,"qty":1}]}') $$, 'out_of_stock');   -- inactive
 select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":1,"qty":-5}]}') $$, 'bad_quantity');
 select expect_error($$ select place_order('{"full_name":"A B","phone":"123","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":1,"qty":1}]}') $$, 'phone');
 select assert_true(track_order(:'order_number', '01099999999') is null);   -- wrong phone sees nothing
-select assert_true((select count(*) from products) = 1);  -- 1 unit left, still listed
+select assert_true((select count(*) from products) = 1);  -- still listed (stock is taken when staff confirm, not when ordered)
 select submit_inquiry('{"kind":"vin","phone":"01012345678","message":"Need part for my car","vin":"KMH1234"}');
 select expect_error($$ select submit_inquiry('{"kind":"admin","phone":"01012345678","message":"hello there"}') $$, 'bad_kind');
 -- rate limit: 5 inquiries per hour per phone
@@ -69,10 +69,10 @@ select assert_true(is_owner());
 select assert_true((select count(*) from orders) = 1);
 select assert_true((select count(*) from products) = 3);            -- sees hidden and unstocked too
 select expect_error($$ update orders set status = 'cancelled' where id = 1 $$, 'permission denied');   -- must use set_order_status
-update orders set payment_status = 'paid' where id = 1;
+select expect_error($$ update orders set payment_status = 'paid' where id = 1 $$, 'permission denied');
 select set_order_status(1, 'cancelled', 'test');
-select assert_true((select stock from products where id = 1) = 3);                  -- stock returned
-select set_order_status(1, 'cancelled', 'again');
+select assert_true((select stock from products where id = 1) = 3);                  -- never deducted (order was not confirmed), so nothing to return
+select expect_error($$ select set_order_status(1, 'cancelled', 'again') $$, 'no_change');
 select assert_true((select stock from products where id = 1) = 3);                  -- returned only once
 select expect_error($$ select set_order_status(1, 'shipped') $$, 'order_already_released');
 select set_stock(2, 7, 'count');

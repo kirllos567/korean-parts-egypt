@@ -5,5 +5,5 @@ cd "$(dirname "$0")"
 PSQL="psql -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U kp"
 export PGPASSWORD=${PGPASSWORD:-kp_local_pw}
 $PSQL -d postgres -c "drop database if exists kp_supa_test" -c "create database kp_supa_test"
-$PSQL -d kp_supa_test -f stub_supabase.sql -f ../01_schema.sql -f ../02_seed.sql -f security_test.sql
+$PSQL -d kp_supa_test -f stub_supabase.sql -f ../01_schema.sql -f ../02_seed.sql -f ../04_business_system.sql -f security_test.sql -f business_test.sql
 echo "ALL SECURITY TESTS PASSED"

@@ -1,24 +1,25 @@
 import { sb, h, t, lang, pick, pname, settings, money, date, errText, flash, setLang } from "./lib.js";
 
-const go = (hash) => { location.hash = hash; };
-const qs = (o) => { const p = new URLSearchParams(); Object.entries(o).forEach(([k, v]) => v !== "" && v != null && p.set(k, v)); const s = p.toString(); return s ? "?" + s : ""; };
+export const go = (hash) => { location.hash = hash; };
+export const qs = (o) => { const p = new URLSearchParams(); Object.entries(o).forEach(([k, v]) => v !== "" && v != null && p.set(k, v)); const s = p.toString(); return s ? "?" + s : ""; };
 const AD = {
-  ar: { dash: "الرئيسية", orders: "الطلبات", products: "المنتجات", inquiries: "الطلبات الخاصة والرسائل", imp: "استيراد الجرد", count: "جرد الكميات", settings: "الإعدادات", content: "الصفحات", signout: "خروج",
+  ar: { customers: "العملاء", reports: "التقارير", audit: "سجل العمليات", dash: "الرئيسية", orders: "الطلبات", products: "المنتجات", inquiries: "الطلبات الخاصة والرسائل", imp: "استيراد الجرد", count: "جرد الكميات", settings: "الإعدادات", content: "الصفحات", signout: "خروج",
     notstaff: "الحساب ده مش مسجل كموظف. اطلب من المالك يضيفك.", newo: "طلبات جديدة", newi: "رسائل جديدة", lowc: "كمية قليلة (٢ أو أقل)", unc: "منتجات الكمية بتاعتها لسه متعدّتش",
     none: "مفيش بيانات", edit: "تعديل", newp: "منتج جديد", saved: "اتحفظ.", saving: "جاري الحفظ…", delc: "تأكيد", shipping_fees: "مصاريف الشحن حسب المحافظة", cats: "التصنيفات",
     publish: "إعلان الأسعار للعملاء", publish_warn: "الأسعار هتظهر للعملاء ويبقى ممكن الطلب. اتأكد إن الأسعار والكميات صحيحة.", hide_prices: "إخفاء الأسعار", published: "الأسعار معلنة", hidden: "الأسعار مخفية",
     pick_file: "اختار ملف الجرد (Excel)", preview: "معاينة", commit: "تنفيذ الاستيراد", img_upload: "رفع صور", set_stock: "الكمية المعدودة", save_counts: "حفظ الكميات", notes: "ملاحظات داخلية",
     cur_status: "الحالة الحالية", pay: "حالة الدفع", cust: "العميل", staff_only: "للمالك فقط", needs_review: "محتاج مراجعة", price_orig: "السعر", sku: "الكود" },
-  en: { dash: "Dashboard", orders: "Orders", products: "Products", inquiries: "Requests & messages", imp: "Import inventory", count: "Stock count", settings: "Settings", content: "Pages", signout: "Sign out",
+  en: { customers: "Customers", reports: "Reports", audit: "Audit log", dash: "Dashboard", orders: "Orders", products: "Products", inquiries: "Requests & messages", imp: "Import inventory", count: "Stock count", settings: "Settings", content: "Pages", signout: "Sign out",
     notstaff: "This account is not registered as staff. Ask the owner to add you.", newo: "New orders", newi: "New messages", lowc: "Low stock (2 or fewer)", unc: "Products with no stock count yet",
     none: "No data", edit: "Edit", newp: "New product", saved: "Saved.", saving: "Saving…", delc: "Confirm", shipping_fees: "Shipping fee by governorate", cats: "Categories",
     publish: "Publish prices to customers", publish_warn: "Prices become visible to customers and ordering opens. Make sure prices and stock counts are correct.", hide_prices: "Hide prices", published: "Prices are published", hidden: "Prices are hidden",
     pick_file: "Choose the inventory file (Excel)", preview: "Preview", commit: "Run import", img_upload: "Upload images", set_stock: "Counted quantity", save_counts: "Save counts", notes: "Internal notes",
     cur_status: "Current status", pay: "Payment", cust: "Customer", staff_only: "Owner only", needs_review: "Needs review", price_orig: "Price", sku: "Code" },
 };
-const a = (k) => AD[lang][k] ?? k;
+export const a = (k) => AD[lang][k] ?? k;
 let me = null; // { user, role }
-const STATUSES = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"];
+export const STATUSES = ["pending", "confirmed", "processing", "ready_for_delivery", "shipped", "delivered", "cancelled", "returned"];
+export const isOwner = () => me?.role === "owner";
 
 export async function session() {
   const { data } = await sb.auth.getSession();
@@ -27,17 +28,17 @@ export async function session() {
   return (me = row ? { user: data.session.user, role: row.role } : { user: data.session.user, role: null });
 }
 
-function shell(active, ...body) {
+export function shell(active, ...body) {
   document.title = "Admin";
-  const tabs = [["dash", "#/admin"], ["orders", "#/admin/orders"], ["products", "#/admin/products"], ["inquiries", "#/admin/inquiries"], ["count", "#/admin/count"], ["imp", "#/admin/import"], ["content", "#/admin/pages"], ...(me?.role === "owner" ? [["settings", "#/admin/settings"]] : [])];
+  const tabs = [["dash", "#/admin"], ["orders", "#/admin/orders"], ["customers", "#/admin/customers"], ["reports", "#/admin/reports"], ["products", "#/admin/products"], ["inquiries", "#/admin/inquiries"], ["count", "#/admin/count"], ["imp", "#/admin/import"], ["content", "#/admin/pages"], ["audit", "#/admin/audit"], ...(me?.role === "owner" ? [["settings", "#/admin/settings"]] : [])];
   return h("div", { class: "admin-grid wrap section" },
     h("aside", { class: "admin-nav" }, h("p", { class: "muted small" }, me?.user?.email), h("nav", {}, tabs.map(([k, href]) => h("a", { href, "aria-current": k === active ? "page" : false }, a(k)))),
       h("p", {}, h("a", { href: "#", onclick: (e) => { e.preventDefault(); setLang(lang === "ar" ? "en" : "ar"); } }, lang === "ar" ? "English" : "عربي"), " · ", h("a", { href: "#/" }, t("home")), " · ",
         h("a", { href: "#", onclick: async (e) => { e.preventDefault(); await sb.auth.signOut(); go("#/admin/login"); location.reload(); } }, a("signout")))),
     h("div", { class: "admin-body" }, ...body));
 }
-const table = (heads, rows) => h("div", { class: "table" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, rows)));
-const field = (label, input) => h("label", { class: "field" }, h("span", {}, label), input);
+export const table = (heads, rows) => h("div", { class: "table" }, h("table", {}, h("thead", {}, h("tr", {}, heads.map((x) => h("th", {}, x)))), h("tbody", {}, rows)));
+export const field = (label, input) => h("label", { class: "field" }, h("span", {}, label), input);
 
 // ---------------------------------------------------------------- login
 export function login() {
@@ -52,57 +53,11 @@ export function login() {
     field(t("password"), h("input", { name: "password", type: "password", required: true, autocomplete: "current-password" })), h("button", { class: "btn red" }, t("login")));
   return h("div", { class: "wrap section narrow" }, form);
 }
-const guard = (fn) => async (...args) => {
+export const guard = (fn) => async (...args) => {
   if (!me) return go("#/admin/login");
   if (!me.role) return h("div", { class: "wrap section" }, h("p", { class: "flash error" }, a("notstaff")), h("button", { class: "btn", onclick: async () => { await sb.auth.signOut(); location.reload(); } }, a("signout")));
   try { return await fn(...args); } catch (e) { return shell("", h("p", { class: "flash error" }, errText(e))); }
 };
-
-// ---------------------------------------------------------------- dashboard
-export const dashboard = guard(async () => {
-  const c = (q) => q.then((r) => r.count ?? 0);
-  const [no, ni, low, unc, tot] = await Promise.all([
-    c(sb.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending")),
-    c(sb.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "new")),
-    c(sb.from("products").select("id", { count: "exact", head: true }).lte("stock", 2)),
-    c(sb.from("products").select("id", { count: "exact", head: true }).is("stock", null)),
-    c(sb.from("products").select("id", { count: "exact", head: true }))]);
-  const box = (n, label, href) => h("div", {}, h("strong", {}, n), h("small", {}, h("a", { href }, label)));
-  const pubs = settings.prices_published === "1";
-  return shell("dash", h("h1", {}, a("dash")), h("div", { class: "stats" }, box(no, a("newo"), "#/admin/orders"), box(ni, a("newi"), "#/admin/inquiries"), box(low, a("lowc"), "#/admin/products?stock=low"), box(unc, a("unc"), "#/admin/count"), box(tot, a("products"), "#/admin/products")),
-    h("p", { class: "note " + (pubs ? "" : "warn") }, pubs ? a("published") : a("hidden") + " · " + a("publish_warn")));
-});
-
-// ---------------------------------------------------------------- orders
-export const orders = guard(async (params) => {
-  const status = params.get("status") || "";
-  let q = sb.from("orders").select("id,number,status,payment_status,full_name,phone,total,created_at").order("created_at", { ascending: false }).limit(200);
-  if (status) q = q.eq("status", status);
-  const { data } = await q;
-  return shell("orders", h("h1", {}, a("orders")),
-    h("p", {}, h("a", { class: "btn ghost small-btn", href: "#/admin/orders" }, t("all_categories")), " ", STATUSES.map((s) => h("a", { class: "btn ghost small-btn", href: "#/admin/orders?status=" + s }, t(s)), " ")),
-    data.length ? table([t("order_number"), t("date"), a("cust"), t("phone"), t("total"), t("status"), t("payment_status")], data.map((o) => h("tr", {}, h("td", {}, h("a", { href: "#/admin/order/" + o.id }, h("bdi", { dir: "ltr" }, o.number))), h("td", {}, date(o.created_at)), h("td", {}, o.full_name), h("td", {}, h("bdi", { dir: "ltr" }, o.phone)), h("td", {}, money(o.total)), h("td", {}, h("span", { class: "tag" }, t(o.status))), h("td", {}, t(o.payment_status))))) : h("p", { class: "empty" }, a("none")));
-});
-export const orderDetail = guard(async (id) => {
-  const [{ data: o }, { data: items }, { data: events }, { data: govs }] = await Promise.all([sb.from("orders").select("*").eq("id", id).single(), sb.from("order_items").select("*").eq("order_id", id), sb.from("order_events").select("*").eq("order_id", id).order("id"), sb.from("governorates").select("code,name_ar,name_en")]);
-  const gov = govs.find((g) => g.code === o.governorate_code);
-  const note = h("input", { placeholder: a("notes"), maxLength: 300 });
-  const setStatus = async (s) => {
-    if (["cancelled", "returned"].includes(s) && !confirm(t("confirm") + "? (" + t(s) + ")")) return;
-    const { error } = await sb.rpc("set_order_status", { p_order: o.id, p_status: s, p_note: note.value || null });
-    if (error) return flash(error.message.includes("order_already_released") ? "Stock already returned for this order; create a new order instead." : errText(error), "error");
-    flash(a("saved")); go("#/admin/order/" + o.id + "?r=" + Date.now()); route();
-  };
-  const pay = h("select", { onchange: async (e) => { const { error } = await sb.from("orders").update({ payment_status: e.target.value }).eq("id", o.id); flash(error ? errText(error) : a("saved"), error ? "error" : "ok"); } }, ["unpaid", "paid", "refunded"].map((s) => h("option", { value: s, selected: s === o.payment_status }, t(s))));
-  const notes = h("textarea", { rows: 3, maxLength: 1000 }, o.admin_notes || "");
-  return shell("orders", h("p", {}, h("a", { href: "#/admin/orders" }, "← " + a("orders"))), h("h1", {}, t("order_number") + " ", h("bdi", { dir: "ltr" }, o.number)),
-    h("div", { class: "panel" }, h("p", {}, h("strong", {}, o.full_name), " · ", h("bdi", { dir: "ltr" }, o.phone), o.email && " · " + o.email), h("p", {}, pick(gov || {}, "name"), " — ", o.city, " — ", o.address), o.notes && h("p", {}, t("notes"), ": ", o.notes), h("p", {}, date(o.created_at))),
-    table([t("sku"), t("name_ar"), t("quantity"), t("price"), t("total")], items.map((i) => h("tr", {}, h("td", {}, h("bdi", { dir: "ltr" }, i.sku)), h("td", {}, lang === "ar" ? i.name_ar : i.name_en || i.name_ar), h("td", {}, i.quantity), h("td", {}, money(i.unit_price)), h("td", {}, money(i.unit_price * i.quantity))))),
-    h("p", {}, t("subtotal"), ": ", money(o.subtotal), " · ", t("shipping_fee"), ": ", money(o.shipping_fee), " · ", h("strong", {}, t("total"), ": ", money(o.total))),
-    h("div", { class: "panel" }, h("h2", {}, a("cur_status") + ": " + t(o.status)), note, h("p", {}, STATUSES.filter((s) => s !== o.status).map((s) => h("button", { class: "btn ghost small-btn", onclick: () => setStatus(s) }, t(s)), " ")),
-      field(a("pay"), pay), field(a("notes"), notes), h("button", { class: "btn small-btn", onclick: async () => { const { error } = await sb.from("orders").update({ admin_notes: notes.value }).eq("id", o.id); flash(error ? errText(error) : a("saved"), error ? "error" : "ok"); } }, t("save"))),
-    h("ol", { class: "timeline" }, events.map((e) => h("li", {}, t(e.status), " · ", date(e.created_at), e.note && " · " + e.note))));
-});
 
 // ---------------------------------------------------------------- products
 export const products = guard(async (params) => {
