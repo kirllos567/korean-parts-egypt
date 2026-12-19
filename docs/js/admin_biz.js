@@ -37,8 +37,8 @@ const Z = {
 const z = (k) => Z[lang][k] ?? k;
 const num = (n) => Number(n || 0);
 const EGP = (n) => `${num(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${t("currency_egp")}`;
-const when = (s) => new Date(s).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" });
-const day = (s) => new Date(s + "T00:00:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" });
+const when = (s) => "\u2066" + new Date(s).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }) + "\u2069";
+const day = (s) => "\u2066" + new Date(s + "T00:00:00").toLocaleDateString("en-GB", { dateStyle: "medium" }) + "\u2069";
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const bdi = (v) => h("bdi", { dir: "ltr" }, v);
 const statusTag = (s) => h("span", { class: "tag st-" + s }, t(s));
@@ -277,9 +277,9 @@ export const invoice = guard(async (id, params) => {
   const L = params.get("lang") === "en" ? "en" : "ar", I = INV[L], rtl = L === "ar";
   const [{ data: o }, { data: items }, { data: pays }, { data: govs }] = await Promise.all([sb.from("orders").select("*").eq("id", id).single(), sb.from("order_items").select("*").eq("order_id", id).order("id"),
     sb.from("payments").select("*").eq("order_id", id).order("id"), sb.from("governorates").select("code,name_ar,name_en")]);
-  const gov = govs.find((g) => g.code === o.governorate_code), loc = rtl ? "ar-EG" : "en-US";
+  const gov = govs.find((g) => g.code === o.governorate_code), loc = "en-GB";
   const m = (n) => `${num(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${rtl ? "ج.م" : "EGP"}`;
-  const nm = (x) => (rtl ? x.name_ar : x.name_en || x.name_ar), D = (s) => new Date(s).toLocaleDateString(loc, { dateStyle: "medium", timeZone: "Africa/Cairo" });
+  const nm = (x) => (rtl ? x.name_ar : x.name_en || x.name_ar), D = (s) => "\u2066" + new Date(s).toLocaleDateString(loc, { dateStyle: "medium", timeZone: "Africa/Cairo" }) + "\u2069";
   const store = (rtl ? settings.store_name_ar : settings.store_name_en) || settings.store_name_en || settings.store_name_ar || "Abanobco Auto Parts";
   const labelStatus = (s) => (Z[L] ? "" : "") + ({ ar: { pending: "قيد الانتظار", confirmed: "مؤكد", processing: "قيد التجهيز", ready_for_delivery: "جاهز للتسليم", shipped: "خرج للتوصيل", delivered: "تم التسليم", cancelled: "ملغي", returned: "مرتجع", unpaid: "غير مدفوع", partially_paid: "مدفوع جزئيًا", paid: "مدفوع" },
     en: { pending: "Pending", confirmed: "Confirmed", processing: "Preparing", ready_for_delivery: "Ready for delivery", shipped: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned", unpaid: "Unpaid", partially_paid: "Partially paid", paid: "Paid" } }[L][s] || s);

@@ -106,7 +106,7 @@ export async function loadSettings() {
 export const setting = (k) => settings[k + "_" + lang] || settings[k + "_ar"] || settings[k] || "";
 export const pricesPublished = () => settings.prices_published === "1";
 export const money = (n) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${t("currency_egp")}`;
-export const date = (s) => new Date(s).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
+export const date = (s) => "\u2066" + new Date(s).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) + "\u2069";
 export const normOEM = (v) => String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 export function waLink(text) {
   const n = String(settings.whatsapp_number || "").replace(/\D/g, "");
