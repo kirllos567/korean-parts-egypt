@@ -75,8 +75,7 @@ async function categories() { return (await sb.from("categories").select("*").eq
 
 // ---------------------------------------------------------------- home
 export async function home() {
-  const [cats, featured, newest] = await Promise.all([
-    categories(),
+  const [featured, newest] = await Promise.all([
     sb.from("products").select(LIST).eq("is_featured", true).eq("in_stock", true).eq("is_active", true).limit(8),
     sb.from("products").select(LIST).eq("in_stock", true).eq("is_active", true).order("created_at", { ascending: false }).limit(8)]);
   const hero = h("section", { class: "hero", style: settings.hero_image ? `--photo:url('${encodeURI(settings.hero_image)}')` : false },
@@ -87,8 +86,6 @@ export async function home() {
         h("label", { for: "hero-oem" }, t("oem_search")),
         h("div", { class: "join" }, h("input", { id: "hero-oem", name: "q", dir: "ltr", placeholder: t("oem_ph"), required: true, minLength: 3, maxLength: 40 }), h("button", { class: "btn red" }, t("search"))),
         h("p", { class: "small" }, t("oem_help"))))));
-  const catSec = h("section", { class: "wrap section" }, h("h2", {}, t("categories")),
-    h("div", { class: "cats" }, cats.filter((c) => c.slug !== "uncategorized").map((c, i) => h("a", { href: "#/catalog" + qs({ category: c.slug }) }, h("span", { class: "idx" }, String(i + 1).padStart(2, "0")), h("strong", {}, pick(c, "name"))))));
   const sec = (title, rows) => rows.data?.length ? h("section", { class: "wrap section" }, h("div", { class: "head" }, h("h2", {}, title), h("a", { href: "#/catalog" }, t("view_all"))), grid(rows.data)) : null;
   const how = h("section", { class: "dark section" }, h("div", { class: "wrap" }, h("h2", {}, t("how_title")),
     h("ol", { class: "steps" }, [1, 2, 3, 4].map((i) => h("li", {}, h("strong", {}, t("how_" + i)), h("span", {}, t("how_" + i + "t")))))));
@@ -96,7 +93,7 @@ export async function home() {
   const wa = waLink(t("wa_generic"));
   const cta = h("section", { class: "wrap section" }, h("div", { class: "cta" }, h("div", {}, h("h2", {}, t("wa_title")), h("p", {}, t("wa_text"))),
     wa ? h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp")) : h("a", { class: "btn red", href: "#/contact" }, t("contact"))));
-  return layout(hero, catSec, sec(t("featured_products"), featured), sec(t("new_arrivals"), newest), how, trust, cta);
+  return layout(hero, sec(t("featured_products"), featured), sec(t("new_arrivals"), newest), how, trust, cta);
 }
 
 // ---------------------------------------------------------------- catalog / OEM search
