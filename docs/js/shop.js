@@ -8,7 +8,7 @@ const qs = (o) => { const p = new URLSearchParams(); Object.entries(o).forEach((
 
 // ---------------------------------------------------------------- layout
 export function layout(...main) {
-  const store = setting("store_name") || "Korean Parts Egypt";
+  const store = setting("store_name") || "Abanobco Auto Parts";
   document.title = store;
   const nav = [["#/catalog", t("catalog")], ["#/oem", t("oem_search")], ["#/request", t("vin_request")], ["#/wholesale", t("wholesale")], ["#/contact", t("contact")]];
   const here = location.hash.split("?")[0];

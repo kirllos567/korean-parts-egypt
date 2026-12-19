@@ -31,7 +31,7 @@ async function render() {
 (async () => {
   try {
     await loadStrings(); applyLang();
-    if (!configured) { app.replaceChildren(h("div", { class: "wrap section empty" }, h("h1", {}, "Korean Parts Egypt"), h("p", {}, t("need_config")))); return; }
+    if (!configured) { app.replaceChildren(h("div", { class: "wrap section empty" }, h("h1", {}, "Abanobco Auto Parts"), h("p", {}, t("need_config")))); return; }
     await loadSettings();
     window.addEventListener("hashchange", () => render().catch(fail));
     await render();

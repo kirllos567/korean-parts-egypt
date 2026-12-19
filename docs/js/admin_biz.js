@@ -280,7 +280,7 @@ export const invoice = guard(async (id, params) => {
   const gov = govs.find((g) => g.code === o.governorate_code), loc = rtl ? "ar-EG" : "en-US";
   const m = (n) => `${num(n).toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${rtl ? "ج.م" : "EGP"}`;
   const nm = (x) => (rtl ? x.name_ar : x.name_en || x.name_ar), D = (s) => new Date(s).toLocaleDateString(loc, { dateStyle: "medium", timeZone: "Africa/Cairo" });
-  const store = (rtl ? settings.store_name_ar : settings.store_name_en) || settings.store_name_en || settings.store_name_ar || "Korean Parts Egypt";
+  const store = (rtl ? settings.store_name_ar : settings.store_name_en) || settings.store_name_en || settings.store_name_ar || "Abanobco Auto Parts";
   const labelStatus = (s) => (Z[L] ? "" : "") + ({ ar: { pending: "قيد الانتظار", confirmed: "مؤكد", processing: "قيد التجهيز", ready_for_delivery: "جاهز للتسليم", shipped: "خرج للتوصيل", delivered: "تم التسليم", cancelled: "ملغي", returned: "مرتجع", unpaid: "غير مدفوع", partially_paid: "مدفوع جزئيًا", paid: "مدفوع" },
     en: { pending: "Pending", confirmed: "Confirmed", processing: "Preparing", ready_for_delivery: "Ready for delivery", shipped: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned", unpaid: "Unpaid", partially_paid: "Partially paid", paid: "Paid" } }[L][s] || s);
   const methodName = { ar: { cash: "نقدي", bank_transfer: "تحويل بنكي", mobile_wallet: "محفظة موبايل", other: "أخرى" }, en: { cash: "Cash", bank_transfer: "Bank transfer", mobile_wallet: "Mobile wallet", other: "Other" } }[L];
