@@ -1,6 +1,6 @@
 // Business screens for staff: dashboard, orders, payments, customers, reports, invoices, audit log.
 // Security note: every query and function below is enforced by Postgres (RLS + staff checks). Hiding a button here is only convenience.
-import { sb, h, t, lang, pick, pname, settings, errText, flash } from "./lib.js";
+import { sb, h, t, lang, pick, pname, settings, errText, flash, ymd } from "./lib.js";
 import { shell, guard, table, field, go, qs, a, STATUSES, isOwner } from "./admin.js";
 
 let route = () => {};
@@ -37,8 +37,8 @@ const Z = {
 const z = (k) => Z[lang][k] ?? k;
 const num = (n) => Number(n || 0);
 const EGP = (n) => `${num(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${t("currency_egp")}`;
-const when = (s) => "\u2066" + new Date(s).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }) + "\u2069";
-const day = (s) => "\u2066" + new Date(s + "T00:00:00").toLocaleDateString("en-GB", { dateStyle: "medium" }) + "\u2069";
+const when = (s) => ymd(s, true);
+const day = (s) => "\u2066" + String(s).slice(0, 10).replace(/-/g, "/") + "\u2069";
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const bdi = (v) => h("bdi", { dir: "ltr" }, v);
 const statusTag = (s) => h("span", { class: "tag st-" + s }, t(s));
@@ -279,7 +279,7 @@ export const invoice = guard(async (id, params) => {
     sb.from("payments").select("*").eq("order_id", id).order("id"), sb.from("governorates").select("code,name_ar,name_en")]);
   const gov = govs.find((g) => g.code === o.governorate_code), loc = "en-GB";
   const m = (n) => `${num(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${rtl ? "ج.م" : "EGP"}`;
-  const nm = (x) => (rtl ? x.name_ar : x.name_en || x.name_ar), D = (s) => "\u2066" + new Date(s).toLocaleDateString(loc, { dateStyle: "medium", timeZone: "Africa/Cairo" }) + "\u2069";
+  const nm = (x) => (rtl ? x.name_ar : x.name_en || x.name_ar), D = (s) => ymd(s);
   const store = (rtl ? settings.store_name_ar : settings.store_name_en) || settings.store_name_en || settings.store_name_ar || "Abanobco Auto Parts";
   const labelStatus = (s) => (Z[L] ? "" : "") + ({ ar: { pending: "قيد الانتظار", confirmed: "مؤكد", processing: "قيد التجهيز", ready_for_delivery: "جاهز للتسليم", shipped: "خرج للتوصيل", delivered: "تم التسليم", cancelled: "ملغي", returned: "مرتجع", unpaid: "غير مدفوع", partially_paid: "مدفوع جزئيًا", paid: "مدفوع" },
     en: { pending: "Pending", confirmed: "Confirmed", processing: "Preparing", ready_for_delivery: "Ready for delivery", shipped: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned", unpaid: "Unpaid", partially_paid: "Partially paid", paid: "Paid" } }[L][s] || s);

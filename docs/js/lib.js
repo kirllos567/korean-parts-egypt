@@ -106,7 +106,11 @@ export async function loadSettings() {
 export const setting = (k) => settings[k + "_" + lang] || settings[k + "_ar"] || settings[k] || "";
 export const pricesPublished = () => settings.prices_published === "1";
 export const money = (n) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${t("currency_egp")}`;
-export const date = (s) => "\u2066" + new Date(s).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) + "\u2069";
+export function ymd(s, withTime) {
+  const o = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(s)).map((x) => [x.type, x.value]));
+  return "\u2066" + `${o.year}/${o.month}/${o.day}` + (withTime ? ` ${o.hour}:${o.minute}` : "") + "\u2069";
+}
+export const date = (s) => ymd(s, true);
 export const normOEM = (v) => String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 export function waLink(text) {
   const n = String(settings.whatsapp_number || "").replace(/\D/g, "");
