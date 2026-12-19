@@ -127,10 +127,9 @@ export async function home() {
     h("div", { class: "wrap hero-grid" },
       h("div", { class: "hero-copy" }, h("h1", {}, t("hero_l1"), h("span", { class: "hero-sub" }, t("hero_l2"))),
         h("p", {}, h("a", { class: "btn red", href: "#/catalog" }, t("catalog")), " ", h("a", { class: "btn outline", href: "#/request" }, t("cant_find")))),
-      h("div", { class: "finder" }, h("form", { onsubmit: (e) => { e.preventDefault(); go("#/oem" + qs({ q: e.target.q.value.trim() })); } },
-        h("label", { for: "hero-oem" }, t("oem_search")),
-        h("div", { class: "join" }, h("input", { id: "hero-oem", name: "q", dir: "ltr", placeholder: t("oem_ph"), required: true, minLength: 3, maxLength: 40 }), h("button", { class: "btn red" }, t("search"))),
-        h("p", { class: "small" }, t("oem_help"))))));
+      h("div", { class: "finder" }, h("form", { onsubmit: (e) => { e.preventDefault(); go("#/catalog" + qs({ q: e.target.q.value.trim() })); } },
+        h("label", { for: "hero-oem" }, t("search_name_or_number")),
+        h("div", { class: "join" }, h("input", { id: "hero-oem", name: "q", placeholder: t("search_name_or_number"), required: true, minLength: 2, maxLength: 80, enterKeyHint: "search" }), h("button", { class: "btn red" }, t("search")))))));
   const secs = h("section", { class: "wrap section" }, h("h2", {}, t("sections_title")), sectionCards());
   const ship = h("section", { class: "ship" }, h("div", { class: "wrap ship-inner" },
     h("p", { class: "eyebrow" }, t("ship_eyebrow")),
