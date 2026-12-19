@@ -303,3 +303,15 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
 .ship h2{margin:0 0 32px;font-size:clamp(2rem,4.6vw,3.4rem);line-height:1.15;font-weight:800}
 .ship .btn.outline{padding:12px 30px;border-color:#ffffff59}
 @media (max-width:640px){.ship{padding:64px 0}}
+
+@media (max-width:640px){
+.ptable{min-width:0}.ptable thead,.pt-vendor{display:none}
+.ptable,.ptable tbody,.ptable tfoot{display:block}
+.ptable tbody tr{display:grid;grid-template-columns:64px 1fr 1fr;grid-template-areas:"img name name" "img price total" "img qty qty";gap:6px 12px;padding:12px;border-bottom:1px solid var(--line);align-items:center}
+.ptable tbody td{padding:0;border:0}
+.pt-img{grid-area:img;width:auto;align-self:start}.pt-name{grid-area:name}.pt-price{grid-area:price}.pt-total{grid-area:total;text-align:end}.pt-qty{grid-area:qty}
+.pt-price[data-l]::before,.pt-total[data-l]::before{content:attr(data-l);display:block;font-size:.72rem;font-weight:400;color:var(--muted)}
+.pt-img img,.pt-img .icon{width:56px;height:56px}
+.ptable tfoot tr{display:flex;justify-content:space-between;align-items:center;padding:14px 12px;background:#f4f4f2;border-top:2px solid var(--ink)}
+.ptable tfoot td{padding:0;border:0;background:none}
+}

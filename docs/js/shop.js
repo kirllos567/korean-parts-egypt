@@ -97,14 +97,14 @@ function cartSet(id, n) {
 function rowEl(p, onChange) {
   const img = p.images?.[0], ask = !pricesPublished(), unit = Number(p.sale_price ?? p.price);
   const start = Math.min(99, cart.get().find((i) => i.id === p.id)?.qty || 0);
-  const total = h("td", { class: "pt-total" }, ask ? "" : tag(unit * start));
+  const total = h("td", { class: "pt-total", "data-l": t("line_total") }, ask ? "" : tag(unit * start));
   const st = stepper(99, start, 0, () => { const n = row.qty(); total.replaceChildren(tag(unit * n)); cartSet(p.id, n); onChange?.(); });
   const row = h("tr", {},
     h("td", { class: "pt-img" }, h("a", { href: "#/p/" + p.id, tabIndex: -1, "aria-hidden": "true" }, img ? h("img", { src: img, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "icon" }, "⚙"))),
     h("td", { class: "pt-name" }, h("a", { href: "#/p/" + p.id }, pname(p))),
-    h("td", {}, p.manufacturer || "—"),
-    h("td", { class: "pt-price" }, ask ? t("price_on_request") : [tag(unit), p.sale_price != null && h("s", { class: "was" }, Number(p.price).toLocaleString("en-US"))]),
-    h("td", {}, ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us")) : st.el), total);
+    h("td", { class: "pt-vendor" }, p.manufacturer || "—"),
+    h("td", { class: "pt-price", "data-l": t("price") }, ask ? t("price_on_request") : [tag(unit), p.sale_price != null && h("s", { class: "was" }, Number(p.price).toLocaleString("en-US"))]),
+    h("td", { class: "pt-qty" }, ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us")) : st.el), total);
   row.qty = () => Math.max(0, Math.min(99, parseInt(st.input.value, 10) || 0));
   row.sum = () => (ask ? 0 : unit * row.qty());
   return row;
