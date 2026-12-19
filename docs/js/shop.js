@@ -128,7 +128,7 @@ function table(items) {
 export async function home() {
   const hero = h("section", { class: "hero", style: settings.hero_image ? `--photo:url('${encodeURI(settings.hero_image)}')` : false },
     h("div", { class: "wrap hero-grid" },
-      h("div", { class: "hero-copy" }, h("h1", {}, setting("hero_title")), h("p", {}, t("hero_l1"), h("br"), t("hero_l2")),
+      h("div", { class: "hero-copy" }, h("h1", {}, t("hero_l1"), h("span", { class: "hero-sub" }, t("hero_l2"))),
         h("p", {}, h("a", { class: "btn red", href: "#/catalog" }, t("catalog")), " ", h("a", { class: "btn outline", href: "#/request" }, t("cant_find")))),
       h("div", { class: "finder" }, h("form", { onsubmit: (e) => { e.preventDefault(); go("#/oem" + qs({ q: e.target.q.value.trim() })); } },
         h("label", { for: "hero-oem" }, t("oem_search")),
