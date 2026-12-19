@@ -154,7 +154,7 @@ export async function catalog(params, oemMode) {
   if (q) {
     if (oemMode) query = query.like("oem_norm", normOEM(q) + "%");
     else for (const w of fold(q).split(/\s+/).map(safeWord).filter(Boolean).slice(0, 6))
-      query = query.or(`search_ar.ilike.%${w}%,name_en.ilike.%${w}%,sku.ilike.%${w}%` + (normOEM(w).length >= 3 ? `,oem_norm.ilike.%${normOEM(w)}%` : ""));
+      query = query.or(`search_ar.ilike.%${w}%,name_en.ilike.%${w}%` + (normOEM(w).length >= 3 ? `,oem_norm.ilike.%${normOEM(w)}%` : ""));
   }
   const order = { newest: ["created_at", false], price_asc: ["price", true], price_desc: ["price", false] }[sort] || ["created_at", false];
   const { data, count, error } = await query.order(order[0], { ascending: order[1] }).range((page - 1) * PAGE, page * PAGE - 1);
