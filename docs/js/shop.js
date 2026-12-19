@@ -21,8 +21,6 @@ export function layout(...main) {
   const wa = waLink(t("wa_generic"));
   return h("div", {},
     h("a", { class: "skip", href: "#main" }, t("skip")),
-    h("div", { class: "announce" }, h("div", { class: "wrap" }, h("span", {}, setting("announcement")),
-      h("span", { class: "announce-links" }, h("a", { href: "#/track" }, t("track_order")), settings.phone && h("a", { href: "tel:" + settings.phone }, h("bdi", { dir: "ltr" }, settings.phone))))),
     h("header", { class: "top" },
       h("div", { class: "wrap top-row" },
         h("a", { class: "logo", href: "#/" }, h("span", { class: "logo-mark", "aria-hidden": "true" }), h("span", {}, store)), search,
