@@ -270,7 +270,7 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
 .section-card:hover{border-color:var(--ink);box-shadow:0 8px 22px #0000000f;color:inherit}
 .section-card h3{margin:0;font-size:1.5rem}.section-card p{margin:0;color:var(--muted)}
 .ptable-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line)}
-.ptable{width:100%;border-collapse:collapse;min-width:760px}
+.ptable{width:100%;border-collapse:collapse;min-width:640px}
 .ptable th{text-align:start;font-size:.8rem;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
 .ptable td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
 .ptable tr:last-child td{border-bottom:0}
