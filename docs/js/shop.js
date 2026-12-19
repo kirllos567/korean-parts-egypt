@@ -138,7 +138,6 @@ export async function home() {
   const ship = h("section", { class: "ship" }, h("div", { class: "wrap ship-inner" },
     h("p", { class: "eyebrow" }, t("ship_eyebrow")),
     h("h2", {}, t("ship_title")),
-    h("p", { class: "ship-text" }, t("ship_text")),
     h("a", { class: "btn outline", href: "#/track" }, t("track_order"))));
   const trust = h("section", { class: "wrap section" }, h("h2", {}, t("trust_title")), h("div", { class: "trust" }, [1, 2, 3, 4].map((i) => h("div", {}, h("h3", {}, t("trust_" + i)), h("p", {}, t("trust_" + i + "t"))))));
   const wa = waLink(t("wa_generic"));

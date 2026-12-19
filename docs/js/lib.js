@@ -47,7 +47,6 @@ const EXTRA = {
   search_name_or_number: { ar: "ابحث باسم المنتج أو رقم القطعة", en: "Search by product name or part number" },
   ship_eyebrow: { ar: "التوصيل", en: "Delivery" },
   ship_title: { ar: "نوصّل لأي محافظة في مصر", en: "We deliver to any governorate in Egypt" },
-  ship_text: { ar: "طلبات الجملة بتوصل لحد باب شغلك، من القاهرة لأسوان ومن الإسكندرية لمرسى مطروح. وبعد الطلب تقدر تتابع شحنتك برقم الطلب.", en: "Wholesale orders reach your door anywhere in Egypt, and you can track your shipment with the order number." },
   line_total: { ar: "إجمالي المنتج", en: "Line total" },
   grand_total: { ar: "الإجمالي الكلي", en: "Grand total" },
   col_image: { ar: "الصورة", en: "Image" },
