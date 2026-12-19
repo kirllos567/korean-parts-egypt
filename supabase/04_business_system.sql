@@ -147,6 +147,8 @@ begin
     from jsonb_array_elements(p_items) i) s);
 end $$;
 
+create sequence if not exists order_number_seq start 1;
+
 create or replace function place_order(p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   it record; prod products%rowtype; sub numeric := 0; fee numeric := 0; oid int; num text; cid int; tot numeric;
@@ -181,10 +183,7 @@ begin
       governorate_code = coalesce(customers.governorate_code, excluded.governorate_code)
     returning id into cid;
 
-  loop
-    num := 'KP-' || lpad((floor(random() * 100000000))::int::text, 8, '0');
-    exit when not exists (select 1 from orders where orders.number = num);
-  end loop;
+  num := nextval('order_number_seq')::text;  -- order numbers run 1, 2, 3, ...
   insert into orders (number, customer_id, payment_method, full_name, phone, whatsapp, contact_method, email, governorate_code, city, address, notes, subtotal, shipping_fee, total, idempotency_key)
     values (num, cid, coalesce(nullif(p->>'payment_method', ''), 'cod'), nm, ph, wa, cm, nullif(btrim(p->>'email'), ''), gov,
             coalesce(btrim(p->>'city'), ''), coalesce(btrim(p->>'address'), ''), nullif(btrim(p->>'notes'), ''), 0, fee, 0, idem) returning id into oid;

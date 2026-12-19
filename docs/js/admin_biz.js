@@ -296,6 +296,5 @@ export const invoice = guard(async (id, params) => {
         h("tbody", {}, items.map((i, n) => h("tr", {}, h("td", {}, n + 1), h("td", {}, nm(i)), h("td", {}, bdi(i.sku)), h("td", {}, i.quantity), h("td", {}, m(i.unit_price)), h("td", {}, m(i.unit_price * i.quantity)))))),
       h("div", { class: "inv-sums" }, num(o.discount) > 0 && h("p", {}, I.disc, ": −", m(o.discount)),
         h("p", { class: "inv-total" }, I.total, ": ", m(o.total))),
-      pays.length > 0 && h("section", {}, h("h3", {}, I.pays), h("table", { class: "inv-table small" }, h("tbody", {}, pays.map((p) => h("tr", {}, h("td", {}, D(p.paid_at)), h("td", {}, methodName[p.method]), h("td", {}, p.reference ? bdi(p.reference) : ""), h("td", {}, m(p.amount))))))),
       h("p", { class: "inv-thanks" }, I.thanks)));
 });

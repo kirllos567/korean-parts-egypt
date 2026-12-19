@@ -75,6 +75,8 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- customer functions (guests)
+create sequence if not exists order_number_seq start 1;
+
 create function place_order(p jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   it jsonb; prod products%rowtype; qty int; sub numeric := 0; fee numeric; oid int; num text; n int := 0;
@@ -87,10 +89,7 @@ begin
   if not exists (select 1 from governorates where code = p->>'governorate_code' and enabled) then raise exception 'bad_governorate'; end if;
   select shipping_fee into fee from governorates where code = p->>'governorate_code';
   fee := coalesce(fee, (select nullif(value, '')::numeric from settings where key = 'default_shipping_fee'), 0);
-  loop
-    num := 'KP-' || lpad((floor(random() * 100000000))::int::text, 8, '0');
-    exit when not exists (select 1 from orders where orders.number = num);
-  end loop;
+  num := nextval('order_number_seq')::text;  -- order numbers run 1, 2, 3, ...
   insert into orders (number, payment_method, full_name, phone, email, governorate_code, city, address, notes, subtotal, shipping_fee, total)
     values (num, coalesce(nullif(p->>'payment_method', ''), 'cod'), btrim(p->>'full_name'), phone, nullif(btrim(p->>'email'), ''), p->>'governorate_code',
             btrim(p->>'city'), btrim(p->>'address'), nullif(btrim(p->>'notes'), ''), 0, fee, 0) returning id into oid;
