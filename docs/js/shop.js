@@ -62,14 +62,13 @@ export function card(p) {
     h("div", { class: "card-body" }, badges(p),
       h("h3", {}, h("a", { href: "#/p/" + p.id }, pname(p))),
       h("p", { class: "partno" }, h("span", {}, t("sku") + " "), h("bdi", { dir: "ltr" }, p.sku)),
-      p.oem_number && h("p", { class: "partno" }, h("span", {}, "OEM "), h("bdi", { dir: "ltr" }, p.oem_number)),
       p.manufacturer && h("p", { class: "muted small" }, h("bdi", {}, p.manufacturer)),
       priceEl(p),
       h("p", {}, h("span", { class: "stock in" }, t("in_stock"))),
       h("div", { class: "card-foot" }, h("a", { class: "btn ghost small-btn", href: "#/p/" + p.id }, t("view_details")), addButton(p, true))));
 }
 const grid = (items) => h("div", { class: "grid" }, items.map(card));
-const LIST = "id,sku,name_ar,name_en,manufacturer,oem_number,condition,authenticity,price,sale_price,in_stock,images,category_id,is_featured";
+const LIST = "id,sku,name_ar,name_en,manufacturer,condition,authenticity,price,sale_price,in_stock,images,category_id,is_featured";
 
 async function categories() { return (await sb.from("categories").select("*").eq("is_active", true).order("sort")).data || []; }
 
@@ -77,20 +76,29 @@ async function categories() { return (await sb.from("categories").select("*").eq
 const SECTIONS = [["genuine_oem", "sec_genuine", "sec_genuine_t"], ["aftermarket", "sec_korean", "sec_korean_t"]];
 const sectionCards = () => h("div", { class: "sections" }, SECTIONS.map(([a, ti, tx]) =>
   h("a", { class: "section-card", href: "#/catalog" + qs({ authenticity: a }) }, h("h3", {}, t(ti)), h("p", {}, t(tx)), h("span", { class: "btn red" }, t("open_section")))));
+function stepper(max, val = 1) {
+  const input = h("input", { type: "number", min: 1, max, value: val, "aria-label": t("quantity") });
+  const set = (n) => { input.value = Math.max(1, Math.min(max, n || 1)); };
+  input.addEventListener("change", () => set(parseInt(input.value, 10)));
+  const el = h("div", { class: "stepper" },
+    h("button", { type: "button", "aria-label": "−", onclick: () => set((parseInt(input.value, 10) || 1) - 1) }, "−"), input,
+    h("button", { type: "button", "aria-label": "+", onclick: () => set((parseInt(input.value, 10) || 1) + 1) }, "+"));
+  return { el, input };
+}
 function rowEl(p) {
-  const img = p.images?.[0], qty = h("input", { type: "number", min: 1, max: 99, value: 1, "aria-label": t("quantity") });
+  const img = p.images?.[0], qs_ = stepper(99), qty = qs_.input;
   const ask = !pricesPublished();
   return h("tr", {},
     h("td", { class: "pt-img" }, h("a", { href: "#/p/" + p.id, tabIndex: -1, "aria-hidden": "true" }, img ? h("img", { src: img, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "icon" }, "⚙"))),
     h("td", { class: "pt-name" }, h("a", { href: "#/p/" + p.id }, pname(p))),
-    h("td", { dir: "ltr" }, p.sku), h("td", { dir: "ltr" }, p.oem_number || "—"), h("td", {}, p.manufacturer || "—"),
+    h("td", { dir: "ltr" }, p.sku), h("td", {}, p.manufacturer || "—"),
     h("td", { class: "pt-price" }, ask ? t("price_on_request") : priceEl(p)),
-    h("td", {}, ask ? null : qty),
+    h("td", {}, ask ? null : qs_.el),
     h("td", {}, ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us"))
       : h("button", { class: "btn red small-btn", type: "button", onclick: () => { cart.add(p.id, Math.max(1, Math.min(parseInt(qty.value, 10) || 1, 99))); flash(t("added_cart")); } }, t("add_cart"))));
 }
 const table = (items) => h("div", { class: "ptable-wrap" }, h("table", { class: "ptable" },
-  h("thead", {}, h("tr", {}, [t("col_image"), t("col_product"), t("sku"), "OEM", t("col_vendor"), t("price"), t("quantity"), ""].map((x) => h("th", {}, x)))),
+  h("thead", {}, h("tr", {}, [t("col_image"), t("col_product"), t("sku"), t("col_vendor"), t("price"), t("quantity"), ""].map((x) => h("th", {}, x)))),
   h("tbody", {}, items.map(rowEl))));
 
 // ---------------------------------------------------------------- home
@@ -152,9 +160,9 @@ export async function product(id) {
   const { data: p } = await sb.from("products").select(LIST + ",description_ar,description_en").eq("id", id).eq("is_active", true).eq("in_stock", true).maybeSingle();
   if (!p) return layout(h("div", { class: "wrap section empty" }, h("h1", {}, t("err_404")), h("a", { class: "btn red", href: "#/catalog" }, t("catalog"))));
   document.title = pname(p) + " | " + (setting("store_name") || "");
-  const qty = h("input", { type: "number", min: 1, max: 20, value: 1, "aria-label": t("quantity") });
+  const qs_ = stepper(20), qty = qs_.input;
   const main = h("img", { id: "main-image", src: p.images?.[0] || "", alt: pname(p), hidden: !p.images?.length });
-  const specs = [["sku", p.sku], ["oem_number", p.oem_number], ["manufacturer", p.manufacturer], ["authenticity", p.authenticity !== "unverified" && t(p.authenticity)], ["condition", p.condition !== "unverified" && t(p.condition)]].filter(([, v]) => v);
+  const specs = [["sku", p.sku], ["manufacturer", p.manufacturer], ["authenticity", p.authenticity !== "unverified" && t(p.authenticity)], ["condition", p.condition !== "unverified" && t(p.condition)]].filter(([, v]) => v);
   const wa = waLink(t("wa_product") + " " + pname(p) + " (" + p.sku + ")");
   return layout(h("section", { class: "wrap section" },
     h("p", { class: "crumbs" }, h("a", { href: "#/catalog" }, t("catalog")), " / ", pname(p)),
@@ -162,7 +170,7 @@ export async function product(id) {
       h("div", {}, h("div", { class: "gallery-main" }, main, !p.images?.length && h("span", { class: "icon" }, "⚙")),
         p.images?.length > 1 && h("div", { class: "thumbs" }, p.images.map((u) => h("button", { type: "button", onclick: () => (main.src = u) }, h("img", { src: u, alt: "" }))))),
       h("div", { class: "buy" }, badges(p), h("h1", {}, pname(p)), priceEl(p, true),
-        pricesPublished() ? h("div", { class: "inline" }, qty, h("button", { class: "btn red", type: "button", onclick: () => { cart.add(p.id, Math.max(1, Math.min(parseInt(qty.value, 10) || 1, 20))); go("#/cart"); } }, t("add_cart"))) : addButton(p),
+        pricesPublished() ? h("div", { class: "inline" }, qs_.el, h("button", { class: "btn red", type: "button", onclick: () => { cart.add(p.id, Math.max(1, Math.min(parseInt(qty.value, 10) || 1, 20))); go("#/cart"); } }, t("add_cart"))) : addButton(p),
         wa && h("p", {}, h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp"))),
         h("p", { class: "note" }, t("fitment_note")),
         h("dl", { class: "specs" }, specs.map(([k, v]) => [h("dt", {}, t(k)), h("dd", {}, h("bdi", {}, v))])),

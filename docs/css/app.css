@@ -279,3 +279,7 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
 .pt-name a{font-weight:600;text-decoration:none}.pt-price .price,.pt-price .price-ask{margin:0;font-weight:700}
 .ptable input[type=number]{width:78px;padding:6px 8px}
 @media (max-width:640px){.sections{grid-template-columns:1fr}}
+.stepper{direction:ltr;display:inline-flex;align-items:stretch;border:1px solid #bfc0bc;background:#fff}
+.stepper button{width:34px;border:0;background:#ececea;font-size:1.1rem;cursor:pointer;color:var(--ink)}.stepper button:hover{background:var(--ink);color:#fff}
+.stepper input{width:52px;border:0;border-inline:1px solid #bfc0bc;text-align:center;padding:6px 4px;-moz-appearance:textfield;appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
