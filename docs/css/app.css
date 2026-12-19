@@ -316,3 +316,4 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
 .ptable tfoot td{padding:0;border:0;background:none}
 }
 .top .back{background:none;border:1px solid #ffffff40;color:#fff;padding:4px 12px;border-radius:2px;cursor:pointer;font:inherit;font-size:.9rem}.top .back:hover{background:#ffffff1a}
+.w80{width:80px}.w100{width:110px}.panel h4{margin:14px 0 4px}

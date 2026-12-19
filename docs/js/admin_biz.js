@@ -14,7 +14,7 @@ const Z = {
     paid: "المدفوع", balance: "المتبقي", total: "الإجمالي", sub: "المجموع الفرعي", fee: "مصاريف التوصيل", disc: "الخصم", items: "الأصناف", unit: "سعر الوحدة", line: "الإجمالي", contact: "بيانات العميل",
     status_hist: "سجل الحالات", pay_hist: "سجل المدفوعات", record: "تسجيل دفعة", amount: "المبلغ المستلم", pay_date: "تاريخ الدفع", method: "طريقة الدفع", ref: "رقم العملية / المرجع (اختياري)", pnotes: "ملاحظات (اختياري)",
     cash: "نقدي", bank_transfer: "تحويل بنكي", mobile_wallet: "محفظة موبايل", other: "أخرى", payment: "دفعة", reversal: "عكس دفعة", reverse: "عكس", reverse_why: "سبب عكس الدفعة (إلزامي):", cancel: "إلغاء", save: "حفظ",
-    edit_order: "تعديل بيانات الطلب", edit_note: "التعديل لا يغيّر الأصناف ولا سجل المدفوعات.", invoice: "طباعة الفاتورة", over_title: "المبلغ أكبر من المتبقي", over_body: "الزيادة:", over_cap: "سجّل المتبقي فقط (هتتعامل مع الزيادة بره النظام)",
+    edit_order: "تعديل الطلب", edit_note: "تقدر تعدّل بيانات العميل والأصناف والكميات والأسعار. لو الطلب اتأكد، المخزون بيتعدّل مع الكميات. المدفوعات المسجّلة ما بتتغيرش والمتبقي بيتحسب تاني.", add_item: "إضافة صنف", find_item: "ابحث باسم المنتج أو الكود", rm: "مسح", save_edit: "احفظ التعديلات", cust_data: "بيانات العميل", items_edit: "الأصناف", not_found_p: "مفيش منتج بالاسم ده", no_items: "الطلب لازم يكون فيه صنف واحد على الأقل", invoice: "طباعة الفاتورة", over_title: "المبلغ أكبر من المتبقي", over_body: "الزيادة:", over_cap: "سجّل المتبقي فقط (هتتعامل مع الزيادة بره النظام)",
     over_credit: "سجّل المتبقي وسجّل الزيادة كرصيد للعميل", confirm_stock: "تأكيد الطلب هيخصم الكمية من المخزون.", confirm_cancel: "تأكيد: ", id: "الكود", cust_profile: "ملف العميل", name: "الاسم", phone: "الموبايل", wa: "واتساب", addr: "العنوان",
     registered: "تاريخ التسجيل", orders_n: "عدد الطلبات", t_sales: "إجمالي الطلبات", t_paid: "إجمالي المدفوع", t_out: "إجمالي المتبقي", credit: "رصيد دائن للعميل", cnotes: "ملاحظات الإدارة", order_hist: "سجل الطلبات",
     sales_by_date: "المبيعات حسب التاريخ", payments_by_date: "المدفوعات حسب التاريخ", orders_by_status: "الطلبات حسب الحالة", best_sellers: "الأكثر مبيعًا", outstanding_by_customer: "المتبقي حسب العميل",
@@ -27,7 +27,7 @@ const Z = {
     paid: "Paid", balance: "Balance", total: "Total", sub: "Subtotal", fee: "Delivery fee", disc: "Discount", items: "Items", unit: "Unit price", line: "Subtotal", contact: "Customer",
     status_hist: "Status history", pay_hist: "Payment history", record: "Record payment", amount: "Amount received", pay_date: "Payment date", method: "Payment method", ref: "Transaction / reference no. (optional)", pnotes: "Notes (optional)",
     cash: "Cash", bank_transfer: "Bank transfer", mobile_wallet: "Mobile wallet", other: "Other", payment: "Payment", reversal: "Reversal", reverse: "Reverse", reverse_why: "Reason for reversing this payment (required):", cancel: "Cancel", save: "Save",
-    edit_order: "Edit order details", edit_note: "Editing never changes the items or the payment history.", invoice: "Print invoice", over_title: "Amount is more than the remaining balance", over_body: "Excess:", over_cap: "Record the remaining balance only (handle the excess outside the system)",
+    edit_order: "Edit order", edit_note: "You can change customer details, items, quantities and prices. If the order already took stock, stock follows the quantities. Recorded payments never change; the balance is recalculated.", add_item: "Add item", find_item: "Search by product name or code", rm: "Remove", save_edit: "Save changes", cust_data: "Customer details", items_edit: "Items", not_found_p: "No product with that name", no_items: "An order needs at least one item", invoice: "Print invoice", over_title: "Amount is more than the remaining balance", over_body: "Excess:", over_cap: "Record the remaining balance only (handle the excess outside the system)",
     over_credit: "Record the balance and keep the excess as customer credit", confirm_stock: "Confirming this order deducts the quantities from stock.", confirm_cancel: "Confirm: ", id: "ID", cust_profile: "Customer profile", name: "Name", phone: "Phone", wa: "WhatsApp", addr: "Address",
     registered: "Registered", orders_n: "Orders", t_sales: "Total orders value", t_paid: "Total paid", t_out: "Total outstanding", credit: "Customer credit", cnotes: "Admin notes", order_hist: "Order history",
     sales_by_date: "Sales by date", payments_by_date: "Payments by date", orders_by_status: "Orders by status", best_sellers: "Best-selling products", outstanding_by_customer: "Outstanding by customer",
@@ -152,6 +152,59 @@ function paymentForm(order, done, onCancel) {
   return form;
 }
 
+// Full edit form for one order: customer details, items (quantity, price, add, remove), discount, delivery, notes.
+function editPanel(o, items, govs, route) {
+  const rows = items.map((i) => ({ id: i.id, sku: i.sku, name: (lang === "ar" ? i.name_ar : i.name_en) || i.name_ar, qty: i.quantity, price: num(i.unit_price) }));
+  const mk = (v, attrs = {}) => h("input", { value: v ?? "", ...attrs });
+  const f = { full_name: mk(o.full_name, { maxLength: 120 }), phone: mk(o.phone, { dir: "ltr", maxLength: 20 }), whatsapp: mk(o.whatsapp, { dir: "ltr", maxLength: 20 }), city: mk(o.city, { maxLength: 120 }), address: mk(o.address, { maxLength: 400 }) };
+  const gov = h("select", {}, govs.map((g) => h("option", { value: g.code, selected: g.code === o.governorate_code }, pick(g, "name"))));
+  const disc = mk(o.discount, { type: "number", step: "0.01", min: "0" }), fee = mk(o.shipping_fee, { type: "number", step: "0.01", min: "0" });
+  const notes = h("textarea", { rows: 3, maxLength: 1000 }, o.admin_notes || "");
+  const body = h("tbody", {}), sums = h("div", { class: "sums" });
+  const calc = () => {
+    let sub = 0; rows.forEach((r) => { const l = r.qty * r.price; sub += l; r.cell.textContent = EGP(l); });
+    sums.replaceChildren(h("p", {}, z("sub"), ": ", EGP(sub)), h("p", {}, h("strong", {}, z("total"), ": ", EGP(sub + num(fee.value) - num(disc.value)))));
+  };
+  const draw = () => {
+    body.replaceChildren(...rows.map((r) => {
+      const q = mk(r.qty, { type: "number", min: "1", max: "9999", class: "w80", oninput: () => { r.qty = parseInt(q.value, 10) || 0; calc(); } });
+      const pr = mk(r.price, { type: "number", min: "0", step: "0.01", class: "w100", oninput: () => { r.price = num(pr.value); calc(); } });
+      r.cell = h("td", {});
+      return h("tr", {}, h("td", {}, bdi(r.sku || "")), h("td", {}, r.name), h("td", {}, q), h("td", {}, pr), r.cell,
+        h("td", {}, h("button", { type: "button", class: "btn ghost small-btn", onclick: () => { rows.splice(rows.indexOf(r), 1); draw(); } }, z("rm"))));
+    }));
+    calc();
+  };
+  const results = h("div", {}), find = mk("", { maxLength: 60, placeholder: z("find_item") });
+  const search = async () => {
+    const w = find.value.trim().replace(/[,()%*\\"'`;]/g, "");
+    if (w.length < 2) return results.replaceChildren();
+    const { data, error } = await sb.from("products").select("id,sku,name_ar,name_en,price,sale_price").or(`name_ar.ilike.%${w}%,name_en.ilike.%${w}%,sku.ilike.%${w}%`).limit(8);
+    if (error) return flash(errText(error), "error");
+    results.replaceChildren(...(data.length ? data.map((p) => h("p", {}, h("button", { type: "button", class: "btn ghost small-btn", onclick: () => {
+      rows.push({ product_id: p.id, sku: p.sku, name: (lang === "ar" ? p.name_ar : p.name_en) || p.name_ar, qty: 1, price: num(p.sale_price ?? p.price) }); results.replaceChildren(); find.value = ""; draw();
+    } }, "+ " + z("add_item")), " ", bdi(p.sku), " · ", (lang === "ar" ? p.name_ar : p.name_en) || p.name_ar, " · ", EGP(p.sale_price ?? p.price))) : [h("p", { class: "muted" }, z("not_found_p"))]));
+  };
+  find.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); search(); } });
+  [fee, disc].forEach((x) => x.addEventListener("input", calc));
+  draw();
+  const save = async (ev) => {
+    if (!rows.length) return flash(z("no_items"), "error");
+    if (rows.some((r) => !(r.qty >= 1))) return flash(t("qty_limited"), "error");
+    ev.target.disabled = true;
+    const { error } = await sb.rpc("update_order_full", { p_order: o.id, p: { full_name: f.full_name.value, phone: f.phone.value, whatsapp: f.whatsapp.value, governorate_code: gov.value, city: f.city.value, address: f.address.value,
+      discount: Number(disc.value || 0), shipping_fee: Number(fee.value || 0), admin_notes: notes.value, items: rows.map((r) => ({ id: r.id, product_id: r.product_id, quantity: r.qty, unit_price: r.price })) } });
+    ev.target.disabled = false;
+    flash(error ? errText(error) : a("saved"), error ? "error" : "ok"); if (!error) route();
+  };
+  return h("div", { class: "panel" }, h("h3", {}, z("edit_order")), h("p", { class: "muted small" }, z("edit_note")),
+    h("h4", {}, z("cust_data")), field(t("full_name"), f.full_name), h("div", { class: "inline" }, field(t("phone"), f.phone), field(t("whatsapp"), f.whatsapp)), field(t("governorate"), gov), field(t("city"), f.city), field(t("address"), f.address),
+    h("h4", {}, z("items_edit")), h("div", { class: "table" }, h("table", {}, h("thead", {}, h("tr", {}, ["SKU", t("name_ar"), z("qty"), z("unit"), z("line"), ""].map((x) => h("th", {}, x)))), body)),
+    field(z("add_item"), find), h("p", {}, h("button", { type: "button", class: "btn ghost small-btn", onclick: search }, t("search"))), results,
+    h("div", { class: "inline" }, field(z("disc"), disc), field(z("fee"), fee)), sums, field(a("notes"), notes),
+    h("button", { class: "btn red", onclick: save }, z("save_edit")));
+}
+
 // ---------------------------------------------------------------- order detail
 export const orderDetail = guard(async (id, params) => {
   const [{ data: o }, { data: items }, { data: events }, { data: pays }, { data: govs }] = await Promise.all([sb.from("orders").select("*").eq("id", id).single(), sb.from("order_items").select("*").eq("order_id", id).order("id"),
@@ -191,8 +244,8 @@ export const orderDetail = guard(async (id, params) => {
       pays.length ? table([t("date"), z("method"), z("amount"), z("ref"), z("pnotes"), z("when"), ""], pays.map((p) => h("tr", { class: p.kind === "reversal" || reversed.has(p.id) ? "struck" : "" },
         h("td", {}, day(p.paid_at)), h("td", {}, z(p.method), " · ", p.kind === "reversal" ? z("reversal") : z("payment")), h("td", {}, EGP(p.amount)), h("td", {}, bdi(p.reference || "—")), h("td", {}, p.notes || ""), h("td", {}, when(p.created_at)),
         h("td", {}, p.kind === "payment" && !reversed.has(p.id) && isOwner() && h("button", { class: "btn ghost small-btn", onclick: () => reverse(p) }, z("reverse")))))) : h("p", { class: "muted" }, z("none"))),
-    h("div", { class: "panel" }, h("h3", {}, z("edit_order")), h("p", { class: "muted small" }, z("edit_note")), !closed && h("div", { class: "inline" }, field(z("disc"), disc), field(z("fee"), fee)), field(a("notes"), notes),
-      h("button", { class: "btn small-btn", onclick: async () => { const { error } = closed ? await sb.from("orders").update({ admin_notes: notes.value }).eq("id", o.id) : await sb.rpc("update_order", { p_order: o.id, p_discount: Number(disc.value || 0), p_shipping_fee: Number(fee.value || 0), p_notes: notes.value }); flash(error ? errText(error) : a("saved"), error ? "error" : "ok"); if (!error) route(); } }, z("save"))),
+    closed ? h("div", { class: "panel" }, h("h3", {}, z("edit_order")), field(a("notes"), notes),
+      h("button", { class: "btn small-btn", onclick: async () => { const { error } = await sb.from("orders").update({ admin_notes: notes.value }).eq("id", o.id); flash(error ? errText(error) : a("saved"), error ? "error" : "ok"); if (!error) route(); } }, z("save"))) : editPanel(o, items, govs, route),
     h("h3", {}, z("status_hist")), h("ol", { class: "timeline" }, events.map((e) => h("li", {}, t(e.status), " · ", when(e.created_at), e.note && " · " + e.note))));
 });
 
