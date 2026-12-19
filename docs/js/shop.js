@@ -139,13 +139,10 @@ export async function home() {
     h("p", { class: "eyebrow" }, t("ship_eyebrow")),
     h("h2", {}, t("ship_title")),
     h("a", { class: "btn outline", href: "#/track" }, t("track_order"))));
-  const trust = h("section", { class: "orig" }, h("div", { class: "wrap" },
-    h("div", { class: "orig-head" }, h("p", { class: "eyebrow" }, t("auth_eyebrow")), h("h2", {}, t("auth_title"))),
-    h("div", { class: "orig-grid" }, [1, 2, 3].map((i) => h("div", { class: "orig-item" }, h("span", { class: "orig-n" }, "0" + i), h("h3", {}, t("auth_" + i)), h("p", {}, t("auth_" + i + "t")))))));
   const wa = waLink(t("wa_generic"));
   const cta = h("section", { class: "wrap section" }, h("div", { class: "cta" }, h("div", {}, h("h2", {}, t("wa_title")), h("p", {}, t("wa_text"))),
     wa ? h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp")) : h("a", { class: "btn red", href: "#/contact" }, t("contact"))));
-  return layout(hero, secs, ship, trust, cta);
+  return layout(hero, secs, ship, cta);
 }
 
 // ---------------------------------------------------------------- catalog / OEM search
