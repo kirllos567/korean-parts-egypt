@@ -73,11 +73,28 @@ const LIST = "id,sku,name_ar,name_en,manufacturer,oem_number,condition,authentic
 
 async function categories() { return (await sb.from("categories").select("*").eq("is_active", true).order("sort")).data || []; }
 
+// ---------------------------------------------------------------- sections (Mobis genuine / Korean)
+const SECTIONS = [["genuine_oem", "sec_genuine", "sec_genuine_t"], ["aftermarket", "sec_korean", "sec_korean_t"]];
+const sectionCards = () => h("div", { class: "sections" }, SECTIONS.map(([a, ti, tx]) =>
+  h("a", { class: "section-card", href: "#/catalog" + qs({ authenticity: a }) }, h("h3", {}, t(ti)), h("p", {}, t(tx)), h("span", { class: "btn red" }, t("open_section")))));
+function rowEl(p) {
+  const img = p.images?.[0], qty = h("input", { type: "number", min: 1, max: 99, value: 1, "aria-label": t("quantity") });
+  const ask = !pricesPublished();
+  return h("tr", {},
+    h("td", { class: "pt-img" }, h("a", { href: "#/p/" + p.id, tabIndex: -1, "aria-hidden": "true" }, img ? h("img", { src: img, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "icon" }, "⚙"))),
+    h("td", { class: "pt-name" }, h("a", { href: "#/p/" + p.id }, pname(p))),
+    h("td", { dir: "ltr" }, p.sku), h("td", { dir: "ltr" }, p.oem_number || "—"), h("td", {}, p.manufacturer || "—"),
+    h("td", { class: "pt-price" }, ask ? t("price_on_request") : priceEl(p)),
+    h("td", {}, ask ? null : qty),
+    h("td", {}, ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us"))
+      : h("button", { class: "btn red small-btn", type: "button", onclick: () => { cart.add(p.id, Math.max(1, Math.min(parseInt(qty.value, 10) || 1, 99))); flash(t("added_cart")); } }, t("add_cart"))));
+}
+const table = (items) => h("div", { class: "ptable-wrap" }, h("table", { class: "ptable" },
+  h("thead", {}, h("tr", {}, [t("col_image"), t("col_product"), t("sku"), "OEM", t("col_vendor"), t("price"), t("quantity"), ""].map((x) => h("th", {}, x)))),
+  h("tbody", {}, items.map(rowEl))));
+
 // ---------------------------------------------------------------- home
 export async function home() {
-  const [featured, newest] = await Promise.all([
-    sb.from("products").select(LIST).eq("is_featured", true).eq("in_stock", true).eq("is_active", true).limit(8),
-    sb.from("products").select(LIST).eq("in_stock", true).eq("is_active", true).order("created_at", { ascending: false }).limit(8)]);
   const hero = h("section", { class: "hero", style: settings.hero_image ? `--photo:url('${encodeURI(settings.hero_image)}')` : false },
     h("div", { class: "wrap hero-grid" },
       h("div", { class: "hero-copy" }, h("h1", {}, setting("hero_title")), h("p", {}, setting("hero_text")),
@@ -86,20 +103,21 @@ export async function home() {
         h("label", { for: "hero-oem" }, t("oem_search")),
         h("div", { class: "join" }, h("input", { id: "hero-oem", name: "q", dir: "ltr", placeholder: t("oem_ph"), required: true, minLength: 3, maxLength: 40 }), h("button", { class: "btn red" }, t("search"))),
         h("p", { class: "small" }, t("oem_help"))))));
-  const sec = (title, rows) => rows.data?.length ? h("section", { class: "wrap section" }, h("div", { class: "head" }, h("h2", {}, title), h("a", { href: "#/catalog" }, t("view_all"))), grid(rows.data)) : null;
+  const secs = h("section", { class: "wrap section" }, h("h2", {}, t("sections_title")), sectionCards());
   const how = h("section", { class: "dark section" }, h("div", { class: "wrap" }, h("h2", {}, t("how_title")),
     h("ol", { class: "steps" }, [1, 2, 3, 4].map((i) => h("li", {}, h("strong", {}, t("how_" + i)), h("span", {}, t("how_" + i + "t")))))));
   const trust = h("section", { class: "wrap section" }, h("h2", {}, t("trust_title")), h("div", { class: "trust" }, [1, 2, 3, 4].map((i) => h("div", {}, h("h3", {}, t("trust_" + i)), h("p", {}, t("trust_" + i + "t"))))));
   const wa = waLink(t("wa_generic"));
   const cta = h("section", { class: "wrap section" }, h("div", { class: "cta" }, h("div", {}, h("h2", {}, t("wa_title")), h("p", {}, t("wa_text"))),
     wa ? h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp")) : h("a", { class: "btn red", href: "#/contact" }, t("contact"))));
-  return layout(hero, sec(t("featured_products"), featured), sec(t("new_arrivals"), newest), how, trust, cta);
+  return layout(hero, secs, how, trust, cta);
 }
 
 // ---------------------------------------------------------------- catalog / OEM search
 export async function catalog(params, oemMode) {
   const q = (params.get("q") || "").trim().slice(0, 80), cat = params.get("category") || "", sort = params.get("sort") || "newest", page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
   const auth = params.get("authenticity") || "";
+  if (!oemMode && !q && !cat && !auth) return layout(h("section", { class: "wrap section" }, h("h1", {}, t("sections_title")), sectionCards()));
   const cats = await categories();
   let query = sb.from("products").select(LIST, { count: "exact" }).eq("is_active", true).eq("in_stock", true);
   if (cat) { const c = cats.find((x) => x.slug === cat); if (c) query = query.eq("category_id", c.id); }
@@ -123,8 +141,10 @@ export async function catalog(params, oemMode) {
   const pages = Math.ceil((count || 0) / PAGE);
   const pager = pages > 1 && h("nav", { class: "pager" }, page > 1 && h("a", { href: nav({ page: page - 1 }) }, t("prev")), h("span", {}, `${page} / ${pages}`), page < pages && h("a", { href: nav({ page: page + 1 }) }, t("next")));
   const empty = h("div", { class: "empty" }, h("p", {}, t(oemMode ? "oem_none" : "no_results")), h("a", { class: "btn red", href: "#/request" + qs({ kind: "part", part: q }) }, t("cant_find")));
-  return layout(h("section", { class: "wrap section" }, h("h1", {}, t(oemMode ? "oem_search" : "catalog")), filters,
-    h("p", { class: "muted" }, `${count ?? 0} ${t("results")} · ${t("no_stock_listing")}`), data.length ? grid(data) : empty, pager));
+  const secRow = SECTIONS.find(([a]) => a === auth);
+  return layout(h("section", { class: "wrap section" }, !oemMode && h("p", { class: "crumbs" }, h("a", { href: "#/catalog" }, t("all_sections"))),
+    h("h1", {}, t(oemMode ? "oem_search" : secRow ? secRow[1] : "catalog")), filters,
+    h("p", { class: "muted" }, `${count ?? 0} ${t("results")}`), data.length ? table(data) : empty, pager));
 }
 
 // ---------------------------------------------------------------- product page
@@ -142,7 +162,6 @@ export async function product(id) {
       h("div", {}, h("div", { class: "gallery-main" }, main, !p.images?.length && h("span", { class: "icon" }, "⚙")),
         p.images?.length > 1 && h("div", { class: "thumbs" }, p.images.map((u) => h("button", { type: "button", onclick: () => (main.src = u) }, h("img", { src: u, alt: "" }))))),
       h("div", { class: "buy" }, badges(p), h("h1", {}, pname(p)), priceEl(p, true),
-        h("p", {}, h("span", { class: "stock in" }, t("in_stock"))),
         pricesPublished() ? h("div", { class: "inline" }, qty, h("button", { class: "btn red", type: "button", onclick: () => { cart.add(p.id, Math.max(1, Math.min(parseInt(qty.value, 10) || 1, 20))); go("#/cart"); } }, t("add_cart"))) : addButton(p),
         wa && h("p", {}, h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp"))),
         h("p", { class: "note" }, t("fitment_note")),

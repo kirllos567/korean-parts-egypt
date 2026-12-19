@@ -263,3 +263,19 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
   body{background:#fff}.announce,header.top,footer.foot,.wa-float,.no-print,#flashes{display:none!important}
   .invoice-page{padding:0;max-width:none}.invoice{border:0;padding:0}.inv-table th{background:#eee!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* sections + product table */
+.sections{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.section-card{background:#fff;border:1px solid var(--line);border-top:4px solid var(--red);padding:32px 24px;text-decoration:none;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.section-card:hover{border-color:var(--ink);box-shadow:0 8px 22px #0000000f;color:inherit}
+.section-card h3{margin:0;font-size:1.5rem}.section-card p{margin:0;color:var(--muted)}
+.ptable-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line)}
+.ptable{width:100%;border-collapse:collapse;min-width:760px}
+.ptable th{text-align:start;font-size:.8rem;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
+.ptable td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ptable tr:last-child td{border-bottom:0}
+.pt-img{width:72px}.pt-img img{width:56px;height:56px;object-fit:contain;background:#fff;display:block}
+.pt-img .icon{display:grid;place-items:center;width:56px;height:56px;background:#ececea;color:#a4a7ac}
+.pt-name a{font-weight:600;text-decoration:none}.pt-price .price,.pt-price .price-ask{margin:0;font-weight:700}
+.ptable input[type=number]{width:78px;padding:6px 8px}
+@media (max-width:640px){.sections{grid-template-columns:1fr}}
