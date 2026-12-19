@@ -87,6 +87,8 @@ function stepper(max, val = 1, min = 1, onChange) {
     h("button", { type: "button", "aria-label": "+", onclick: () => set(cur() + 1) }, "+"));
   return { el, input };
 }
+// Clean price: Western digits with thousands separators, small muted currency.
+const tag = (n) => h("span", { class: "money" + (Number(n) ? "" : " zero") }, h("b", {}, Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })), h("small", {}, t("currency_egp")));
 // Set a product's quantity in the cart to exactly n (0 removes it).
 function cartSet(id, n) {
   const items = cart.get().filter((i) => i.id !== id);
@@ -98,22 +100,22 @@ function cartSet(id, n) {
 function rowEl(p, onChange) {
   const img = p.images?.[0], ask = !pricesPublished(), unit = Number(p.sale_price ?? p.price);
   const start = Math.min(99, cart.get().find((i) => i.id === p.id)?.qty || 0);
-  const total = h("td", { class: "pt-total" }, ask ? "" : money(unit * start));
-  const st = stepper(99, start, 0, () => { const n = row.qty(); total.textContent = money(unit * n); cartSet(p.id, n); onChange?.(); });
+  const total = h("td", { class: "pt-total" }, ask ? "" : tag(unit * start));
+  const st = stepper(99, start, 0, () => { const n = row.qty(); total.replaceChildren(tag(unit * n)); cartSet(p.id, n); onChange?.(); });
   const row = h("tr", {},
     h("td", { class: "pt-img" }, h("a", { href: "#/p/" + p.id, tabIndex: -1, "aria-hidden": "true" }, img ? h("img", { src: img, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "icon" }, "⚙"))),
     h("td", { class: "pt-name" }, h("a", { href: "#/p/" + p.id }, pname(p))),
     h("td", {}, p.manufacturer || "—"),
-    h("td", { class: "pt-price" }, ask ? t("price_on_request") : priceEl(p)),
+    h("td", { class: "pt-price" }, ask ? t("price_on_request") : [tag(unit), p.sale_price != null && h("s", { class: "was" }, Number(p.price).toLocaleString("en-US"))]),
     h("td", {}, ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us")) : st.el), total);
   row.qty = () => Math.max(0, Math.min(99, parseInt(st.input.value, 10) || 0));
   row.sum = () => (ask ? 0 : unit * row.qty());
   return row;
 }
 function table(items) {
-  const grand = h("strong", { class: "grand" }, money(0));
+  const grand = h("strong", { class: "grand" }, tag(0));
   const rows = [];
-  const update = () => { grand.textContent = money(rows.reduce((n, r) => n + r.sum(), 0)); };
+  const update = () => { grand.replaceChildren(tag(rows.reduce((n, r) => n + r.sum(), 0))); };
   items.forEach((p) => rows.push(rowEl(p, update)));
   update();
   return h("div", { class: "ptable-wrap" }, h("table", { class: "ptable" },
