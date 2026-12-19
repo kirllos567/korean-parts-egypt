@@ -161,12 +161,9 @@ export async function catalog(params, oemMode) {
   if (error) throw error;
   const base = oemMode ? "#/oem" : "#/catalog";
   const nav = (over) => base + qs({ q, category: cat, sort: sort === "newest" ? "" : sort, authenticity: auth, page: "", ...over });
-  const filters = h("form", { class: "filters", onsubmit: (e) => { e.preventDefault(); const f = e.target; go(nav({ q: f.q.value.trim(), category: f.category.value, sort: f.sort.value === "newest" ? "" : f.sort.value, authenticity: f.authenticity.value })); } },
-    h("label", { class: "field" }, h("span", {}, t("search")), h("input", { name: "q", value: q, maxLength: 80, dir: oemMode ? "ltr" : false })),
-    !oemMode && h("label", { class: "field" }, h("span", {}, t("category")), h("select", { name: "category" }, h("option", { value: "" }, t("all_categories")), cats.map((c) => h("option", { value: c.slug, selected: c.slug === cat }, pick(c, "name"))))),
-    h("label", { class: "field" }, h("span", {}, t("authenticity")), h("select", { name: "authenticity" }, h("option", { value: "" }, t("any")), ["genuine_oem", "aftermarket"].map((a) => h("option", { value: a, selected: a === auth }, t(a))))),
-    h("label", { class: "field" }, h("span", {}, t("sort")), h("select", { name: "sort" }, [["newest", "sort_newest"], ["price_asc", "sort_price_asc"], ["price_desc", "sort_price_desc"]].map(([v, k]) => h("option", { value: v, selected: v === sort }, t(k))))),
-    h("button", { class: "btn" }, t("apply")), h("a", { class: "btn ghost", href: base }, t("clear")));
+  const filters = h("form", { class: "searchbar", onsubmit: (e) => { e.preventDefault(); go(nav({ q: e.target.q.value.trim() })); } },
+    h("input", { name: "q", value: q, maxLength: 80, placeholder: t("search_name_or_number"), "aria-label": t("search"), enterKeyHint: "search" }),
+    h("button", { class: "btn red" }, t("search")), q && h("a", { class: "btn ghost", href: nav({ q: "" }) }, t("clear")));
   const pages = Math.ceil((count || 0) / PAGE);
   const pager = pages > 1 && h("nav", { class: "pager" }, page > 1 && h("a", { href: nav({ page: page - 1 }) }, t("prev")), h("span", {}, `${page} / ${pages}`), page < pages && h("a", { href: nav({ page: page + 1 }) }, t("next")));
   const empty = h("div", { class: "empty" }, h("p", {}, t(oemMode ? "oem_none" : "no_results")), h("a", { class: "btn red", href: "#/request" + qs({ kind: "part", part: q }) }, t("cant_find")));
