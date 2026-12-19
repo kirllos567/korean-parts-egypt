@@ -107,6 +107,7 @@ export const setting = (k) => settings[k + "_" + lang] || settings[k + "_ar"] ||
 export const pricesPublished = () => settings.prices_published === "1";
 export const money = (n) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${t("currency_egp")}`;
 export function ymd(s, withTime) {
+  if (!s || isNaN(new Date(s))) return "";
   const o = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(s)).map((x) => [x.type, x.value]));
   return "\u2066" + `${o.year}/${o.month}/${o.day}` + (withTime ? ` ${o.hour}:${o.minute}` : "") + "\u2069";
 }
