@@ -283,3 +283,4 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
 .stepper button{width:34px;border:0;background:#ececea;font-size:1.1rem;cursor:pointer;color:var(--ink)}.stepper button:hover{background:var(--ink);color:#fff}
 .stepper input{width:52px;border:0;border-inline:1px solid #bfc0bc;text-align:center;padding:6px 4px;-moz-appearance:textfield;appearance:textfield}
 .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pt-total{font-weight:700;white-space:nowrap}.ptable tfoot td{background:#f4f4f2;font-weight:700;border-top:2px solid var(--ink);font-size:1.05rem}.ptable tfoot .grand{color:var(--red)}

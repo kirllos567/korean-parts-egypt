@@ -44,6 +44,8 @@ const EXTRA = {
   sec_korean_t: { ar: "قطع كورية تجارية من مصنّعين معتمدين.", en: "Korean aftermarket parts from trusted makers." },
   open_section: { ar: "افتح القسم", en: "Open section" },
   all_sections: { ar: "كل الأقسام", en: "All sections" },
+  line_total: { ar: "إجمالي المنتج", en: "Line total" },
+  grand_total: { ar: "الإجمالي الكلي", en: "Grand total" },
   col_image: { ar: "الصورة", en: "Image" },
   col_product: { ar: "المنتج", en: "Product" },
   col_vendor: { ar: "الشركة", en: "Vendor" },

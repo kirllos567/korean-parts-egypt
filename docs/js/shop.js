@@ -76,30 +76,44 @@ async function categories() { return (await sb.from("categories").select("*").eq
 const SECTIONS = [["genuine_oem", "sec_genuine", "sec_genuine_t"], ["aftermarket", "sec_korean", "sec_korean_t"]];
 const sectionCards = () => h("div", { class: "sections" }, SECTIONS.map(([a, ti, tx]) =>
   h("a", { class: "section-card", href: "#/catalog" + qs({ authenticity: a }) }, h("h3", {}, t(ti)), h("p", {}, t(tx)), h("span", { class: "btn red" }, t("open_section")))));
-function stepper(max, val = 1) {
-  const input = h("input", { type: "number", min: 1, max, value: val, "aria-label": t("quantity") });
-  const set = (n) => { input.value = Math.max(1, Math.min(max, n || 1)); };
+function stepper(max, val = 1, min = 1, onChange) {
+  const input = h("input", { type: "number", min, max, value: val, "aria-label": t("quantity") });
+  const set = (n) => { input.value = Math.max(min, Math.min(max, Number.isFinite(n) ? n : min)); onChange?.(); };
+  input.addEventListener("input", () => onChange?.());
   input.addEventListener("change", () => set(parseInt(input.value, 10)));
+  const cur = () => parseInt(input.value, 10) || 0;
   const el = h("div", { class: "stepper" },
-    h("button", { type: "button", "aria-label": "−", onclick: () => set((parseInt(input.value, 10) || 1) - 1) }, "−"), input,
-    h("button", { type: "button", "aria-label": "+", onclick: () => set((parseInt(input.value, 10) || 1) + 1) }, "+"));
+    h("button", { type: "button", "aria-label": "−", onclick: () => set(cur() - 1) }, "−"), input,
+    h("button", { type: "button", "aria-label": "+", onclick: () => set(cur() + 1) }, "+"));
   return { el, input };
 }
-function rowEl(p) {
-  const img = p.images?.[0], qs_ = stepper(99), qty = qs_.input;
-  const ask = !pricesPublished();
-  return h("tr", {},
+// A product row. Quantity starts at 0; the row total and the table's grand total follow the quantity live.
+function rowEl(p, onChange) {
+  const img = p.images?.[0], ask = !pricesPublished(), unit = Number(p.sale_price ?? p.price);
+  const total = h("td", { class: "pt-total" }, ask ? "" : money(0));
+  const btn = h("button", { class: "btn red small-btn", type: "button", disabled: true, onclick: () => { cart.add(p.id, row.qty()); flash(t("added_cart")); } }, t("add_cart"));
+  const st = stepper(99, 0, 0, () => { const n = row.qty(); total.textContent = n ? money(unit * n) : money(0); btn.disabled = n < 1; onChange?.(); });
+  const row = h("tr", {},
     h("td", { class: "pt-img" }, h("a", { href: "#/p/" + p.id, tabIndex: -1, "aria-hidden": "true" }, img ? h("img", { src: img, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "icon" }, "⚙"))),
     h("td", { class: "pt-name" }, h("a", { href: "#/p/" + p.id }, pname(p))),
     h("td", { dir: "ltr" }, p.sku), h("td", {}, p.manufacturer || "—"),
     h("td", { class: "pt-price" }, ask ? t("price_on_request") : priceEl(p)),
-    h("td", {}, ask ? null : qs_.el),
-    h("td", {}, ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us"))
-      : h("button", { class: "btn red small-btn", type: "button", onclick: () => { cart.add(p.id, Math.max(1, Math.min(parseInt(qty.value, 10) || 1, 99))); flash(t("added_cart")); } }, t("add_cart"))));
+    h("td", {}, ask ? null : st.el), total,
+    h("td", {}, ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us")) : btn));
+  row.qty = () => Math.max(0, Math.min(99, parseInt(st.input.value, 10) || 0));
+  row.sum = () => (ask ? 0 : unit * row.qty());
+  return row;
 }
-const table = (items) => h("div", { class: "ptable-wrap" }, h("table", { class: "ptable" },
-  h("thead", {}, h("tr", {}, [t("col_image"), t("col_product"), t("sku"), t("col_vendor"), t("price"), t("quantity"), ""].map((x) => h("th", {}, x)))),
-  h("tbody", {}, items.map(rowEl))));
+function table(items) {
+  const grand = h("strong", { class: "grand" }, money(0));
+  const rows = [];
+  const update = () => { grand.textContent = money(rows.reduce((n, r) => n + r.sum(), 0)); };
+  items.forEach((p) => rows.push(rowEl(p, update)));
+  return h("div", { class: "ptable-wrap" }, h("table", { class: "ptable" },
+    h("thead", {}, h("tr", {}, [t("col_image"), t("col_product"), t("sku"), t("col_vendor"), t("price"), t("quantity"), t("line_total"), ""].map((x) => h("th", {}, x)))),
+    h("tbody", {}, rows),
+    pricesPublished() && h("tfoot", {}, h("tr", {}, h("td", { colSpan: 6 }, t("grand_total")), h("td", { colSpan: 2 }, grand)))));
+}
 
 // ---------------------------------------------------------------- home
 export async function home() {
