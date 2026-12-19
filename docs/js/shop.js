@@ -23,7 +23,7 @@ export function layout(...main) {
     h("a", { class: "skip", href: "#main" }, t("skip")),
     h("header", { class: "top" },
       h("div", { class: "wrap top-row" },
-        h("a", { class: "logo", href: "#/" }, h("span", { class: "logo-mark", "aria-hidden": "true" }), h("span", {}, store)), search,
+        h("a", { class: "logo", href: "#/" }, h("span", { class: "logo-mark", "aria-hidden": "true" }), h("span", {}, store)),
         h("nav", { class: "actions" },
           h("a", { class: "lang", href: "#", onclick: (e) => { e.preventDefault(); setLang(lang === "ar" ? "en" : "ar"); } }, lang === "ar" ? "English" : "عربي"),
           h("a", { href: "#/cart" }, "🛒 ", h("span", {}, t("cart")), badge)))),
