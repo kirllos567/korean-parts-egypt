@@ -135,13 +135,16 @@ export async function home() {
         h("div", { class: "join" }, h("input", { id: "hero-oem", name: "q", dir: "ltr", placeholder: t("oem_ph"), required: true, minLength: 3, maxLength: 40 }), h("button", { class: "btn red" }, t("search"))),
         h("p", { class: "small" }, t("oem_help"))))));
   const secs = h("section", { class: "wrap section" }, h("h2", {}, t("sections_title")), sectionCards());
-  const how = h("section", { class: "dark section" }, h("div", { class: "wrap" }, h("h2", {}, t("how_title")),
-    h("ol", { class: "steps" }, [1, 2, 3, 4].map((i) => h("li", {}, h("strong", {}, t("how_" + i)), h("span", {}, t("how_" + i + "t")))))));
+  const ship = h("section", { class: "ship" }, h("div", { class: "wrap ship-inner" },
+    h("p", { class: "eyebrow" }, t("ship_eyebrow")),
+    h("h2", {}, t("ship_title")),
+    h("p", { class: "ship-text" }, t("ship_text")),
+    h("a", { class: "btn outline", href: "#/track" }, t("track_order"))));
   const trust = h("section", { class: "wrap section" }, h("h2", {}, t("trust_title")), h("div", { class: "trust" }, [1, 2, 3, 4].map((i) => h("div", {}, h("h3", {}, t("trust_" + i)), h("p", {}, t("trust_" + i + "t"))))));
   const wa = waLink(t("wa_generic"));
   const cta = h("section", { class: "wrap section" }, h("div", { class: "cta" }, h("div", {}, h("h2", {}, t("wa_title")), h("p", {}, t("wa_text"))),
     wa ? h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp")) : h("a", { class: "btn red", href: "#/contact" }, t("contact"))));
-  return layout(hero, secs, how, trust, cta);
+  return layout(hero, secs, ship, trust, cta);
 }
 
 // ---------------------------------------------------------------- catalog / OEM search
