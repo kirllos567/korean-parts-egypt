@@ -47,6 +47,8 @@ const EXTRA = {
   search_name_or_number: { ar: "ابحث باسم المنتج أو رقم القطعة", en: "Search by product name or part number" },
   ship_eyebrow: { ar: "التوصيل", en: "Delivery" },
   ship_title: { ar: "نوصّل لأي محافظة في مصر", en: "We deliver to any governorate in Egypt" },
+  hero_l1: { ar: "متخصصين في قطع غيار السيارات الكورية الأصلي (هيونداي وكيا)", en: "Specialists in genuine Korean auto parts (Hyundai and Kia)" },
+  hero_l2: { ar: "بيع جملة – توصيل لجميع المحافظات.", en: "Wholesale sales, delivery to all governorates." },
   line_total: { ar: "إجمالي المنتج", en: "Line total" },
   grand_total: { ar: "الإجمالي الكلي", en: "Grand total" },
   col_image: { ar: "الصورة", en: "Image" },
