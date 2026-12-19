@@ -7,6 +7,13 @@ export const go = (hash) => { location.hash = hash; };
 const qs = (o) => { const p = new URLSearchParams(); Object.entries(o).forEach(([k, v]) => v !== "" && v != null && p.set(k, v)); const s = p.toString(); return s ? "?" + s : ""; };
 
 // ---------------------------------------------------------------- layout
+const trail = [location.hash || "#/"];
+window.addEventListener("hashchange", () => {
+  const cur = location.hash || "#/";
+  if (cur === trail[trail.length - 1]) return;
+  if (cur === trail[trail.length - 2]) trail.pop(); else trail.push(cur);
+});
+function goBack() { if (trail.length > 1) { trail.pop(); location.hash = trail[trail.length - 1]; } else go("#/"); }
 export function layout(...main) {
   const store = setting("store_name") || "Abanobco Auto Parts";
   document.title = store;
@@ -23,6 +30,7 @@ export function layout(...main) {
     h("a", { class: "skip", href: "#main" }, t("skip")),
     h("header", { class: "top" },
       h("div", { class: "wrap top-row" },
+        here !== "" && here !== "#/" && here !== "#" && h("button", { class: "back", type: "button", onclick: goBack }, lang === "ar" ? "→ " : "← ", t("back")),
         h("a", { class: "logo", href: "#/" }, h("span", { class: "logo-mark", "aria-hidden": "true" }), h("span", {}, store)),
         h("nav", { class: "actions" },
           h("a", { class: "lang", href: "#", onclick: (e) => { e.preventDefault(); setLang(lang === "ar" ? "en" : "ar"); } }, lang === "ar" ? "English" : "عربي"),

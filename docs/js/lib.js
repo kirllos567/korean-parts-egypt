@@ -44,6 +44,7 @@ const EXTRA = {
   sec_korean_t: { ar: "قطع كورية تجارية من مصنّعين معتمدين، بالجملة.", en: "Korean aftermarket parts from trusted makers, wholesale." },
   open_section: { ar: "افتح القسم", en: "Open section" },
   all_sections: { ar: "كل الأقسام", en: "All sections" },
+  back: { ar: "رجوع", en: "Back" },
   search_name_or_number: { ar: "ابحث باسم المنتج أو رقم القطعة", en: "Search by product name or part number" },
   ship_eyebrow: { ar: "التوصيل", en: "Delivery" },
   ship_title: { ar: "نوصّل لأي محافظة في مصر", en: "We deliver to any governorate in Egypt" },
