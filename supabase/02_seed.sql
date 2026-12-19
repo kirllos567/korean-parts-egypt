@@ -50,17 +50,17 @@ INSERT INTO governorates(code,name_en,name_ar) VALUES('NSN','North Sinai','شم�
 INSERT INTO governorates(code,name_en,name_ar) VALUES('SSN','South Sinai','جنوب سيناء');
 INSERT INTO settings(key,value) VALUES('store_name_ar','كوريان بارتس إيجيبت');
 INSERT INTO settings(key,value) VALUES('store_name_en','KOREAN PARTS EGYPT');
-INSERT INTO settings(key,value) VALUES('announcement_ar','قطع غيار للعربيات الكورية — ابعتلنا رقم الشاسيه ونراجع معاك التوافق');
-INSERT INTO settings(key,value) VALUES('announcement_en','Parts for Korean cars — send us your VIN and we will check fitment with you');
+INSERT INTO settings(key,value) VALUES('announcement_ar','أبانوبكو لقطع غيار السيارات — بيع بالجملة للتجار والورش فقط');
+INSERT INTO settings(key,value) VALUES('announcement_en','Abanobco Auto Parts: wholesale only, for traders and workshops');
 INSERT INTO settings(key,value) VALUES('whatsapp_number','');
 INSERT INTO settings(key,value) VALUES('phone','');
 INSERT INTO settings(key,value) VALUES('email','');
 INSERT INTO settings(key,value) VALUES('address_ar','');
 INSERT INTO settings(key,value) VALUES('address_en','');
-INSERT INTO settings(key,value) VALUES('hero_title_ar','قطع غيار عربيتك الكورية، بالرقم الصح');
-INSERT INTO settings(key,value) VALUES('hero_title_en','The right part number for your Korean car');
-INSERT INTO settings(key,value) VALUES('hero_text_ar','دوّر برقم القطعة الأصلي أو اختار عربيتك. ولو مش متأكد، ابعت رقم الشاسيه وإحنا نراجعه.');
-INSERT INTO settings(key,value) VALUES('hero_text_en','Search by OEM number or choose your vehicle. Not sure? Send your VIN and our team will check it.');
+INSERT INTO settings(key,value) VALUES('hero_title_ar','قطع غيار كورية بالجملة للتجار والورش');
+INSERT INTO settings(key,value) VALUES('hero_title_en','Wholesale Korean auto parts for traders and workshops');
+INSERT INTO settings(key,value) VALUES('hero_text_ar','قطع أصلية موبيس وقطع كورية بأسعار الجملة. دوّر بالاسم أو برقم القطعة، وحدد الكميات والإجمالي بيظهر لوحده.');
+INSERT INTO settings(key,value) VALUES('hero_text_en','Genuine Mobis and Korean parts at wholesale prices. Search by name or part number, set your quantities and see the total.');
 INSERT INTO settings(key,value) VALUES('hero_image','');
 INSERT INTO settings(key,value) VALUES('bank_details','');
 INSERT INTO pages(slug,title_ar,title_en,body_ar,body_en) VALUES('about','من إحنا','About us','## متجر متخصص في العربيات الكورية
