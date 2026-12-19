@@ -105,7 +105,7 @@ export async function loadSettings() {
 }
 export const setting = (k) => settings[k + "_" + lang] || settings[k + "_ar"] || settings[k] || "";
 export const pricesPublished = () => settings.prices_published === "1";
-export const money = (n) => `${Number(n).toLocaleString(lang === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: 2 })} ${t("currency_egp")}`;
+export const money = (n) => `${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${t("currency_egp")}`;
 export const date = (s) => new Date(s).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
 export const normOEM = (v) => String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 export function waLink(text) {

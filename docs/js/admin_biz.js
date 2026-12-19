@@ -36,7 +36,7 @@ const Z = {
 };
 const z = (k) => Z[lang][k] ?? k;
 const num = (n) => Number(n || 0);
-const EGP = (n) => `${num(n).toLocaleString(lang === "ar" ? "ar-EG" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${t("currency_egp")}`;
+const EGP = (n) => `${num(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${t("currency_egp")}`;
 const when = (s) => new Date(s).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" });
 const day = (s) => new Date(s + "T00:00:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" });
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -82,7 +82,7 @@ export const dashboard = guard(async (params) => {
   const r = range(params);
   const [{ data: d, error }, inq] = await Promise.all([sb.rpc("dashboard_stats", { p_from: r.from, p_to: r.to }), sb.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "new")]);
   if (error) throw error;
-  const box = (n, label, href, money) => h("div", {}, h("strong", {}, money ? EGP(n) : num(n).toLocaleString(lang === "ar" ? "ar-EG" : "en-US")), h("small", {}, href ? h("a", { href }, label) : label));
+  const box = (n, label, href, money) => h("div", {}, h("strong", {}, money ? EGP(n) : num(n).toLocaleString("en-US")), h("small", {}, href ? h("a", { href }, label) : label));
   const os = d.orders_by_status || {}, pubs = settings.prices_published === "1";
   return shell("dash", h("h1", {}, a("dash")), rangeBar("#/admin", r), h("p", { class: "muted small" }, `${day(r.from)} → ${day(r.to)}`),
     h("h2", {}, z("fin")), h("div", { class: "stats" }, box(d.total_sales, z("sales"), "#/admin/reports", true), box(d.payments_collected, z("collected"), "#/admin/reports?kind=payments_by_date", true),
@@ -278,7 +278,7 @@ export const invoice = guard(async (id, params) => {
   const [{ data: o }, { data: items }, { data: pays }, { data: govs }] = await Promise.all([sb.from("orders").select("*").eq("id", id).single(), sb.from("order_items").select("*").eq("order_id", id).order("id"),
     sb.from("payments").select("*").eq("order_id", id).order("id"), sb.from("governorates").select("code,name_ar,name_en")]);
   const gov = govs.find((g) => g.code === o.governorate_code), loc = rtl ? "ar-EG" : "en-US";
-  const m = (n) => `${num(n).toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${rtl ? "ج.م" : "EGP"}`;
+  const m = (n) => `${num(n).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${rtl ? "ج.م" : "EGP"}`;
   const nm = (x) => (rtl ? x.name_ar : x.name_en || x.name_ar), D = (s) => new Date(s).toLocaleDateString(loc, { dateStyle: "medium", timeZone: "Africa/Cairo" });
   const store = (rtl ? settings.store_name_ar : settings.store_name_en) || settings.store_name_en || settings.store_name_ar || "Abanobco Auto Parts";
   const labelStatus = (s) => (Z[L] ? "" : "") + ({ ar: { pending: "قيد الانتظار", confirmed: "مؤكد", processing: "قيد التجهيز", ready_for_delivery: "جاهز للتسليم", shipped: "خرج للتوصيل", delivered: "تم التسليم", cancelled: "ملغي", returned: "مرتجع", unpaid: "غير مدفوع", partially_paid: "مدفوع جزئيًا", paid: "مدفوع" },
