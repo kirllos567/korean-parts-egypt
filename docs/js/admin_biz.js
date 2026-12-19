@@ -294,8 +294,8 @@ export const invoice = guard(async (id, params) => {
       h("section", { class: "inv-cust" }, h("h3", {}, I.cust), h("p", {}, h("strong", {}, o.full_name)), h("p", {}, bdi(o.phone), o.whatsapp && [" · WhatsApp ", bdi(o.whatsapp)]), h("p", {}, [rtl ? gov?.name_ar : gov?.name_en, o.city, o.address].filter(Boolean).join(" — "))),
       h("table", { class: "inv-table" }, h("thead", {}, h("tr", {}, ["#", I.item, I.sku, I.qty, I.unit, I.sub].map((x) => h("th", {}, x)))),
         h("tbody", {}, items.map((i, n) => h("tr", {}, h("td", {}, n + 1), h("td", {}, nm(i)), h("td", {}, bdi(i.sku)), h("td", {}, i.quantity), h("td", {}, m(i.unit_price)), h("td", {}, m(i.unit_price * i.quantity)))))),
-      h("div", { class: "inv-sums" }, h("p", {}, I.subtotal, ": ", m(o.subtotal)), h("p", {}, I.fee, ": ", m(o.shipping_fee)), num(o.discount) > 0 && h("p", {}, I.disc, ": −", m(o.discount)),
-        h("p", { class: "inv-total" }, I.total, ": ", m(o.total)), h("p", {}, I.paid, ": ", m(o.amount_paid)), h("p", { class: "inv-total" }, I.balance, ": ", m(num(o.total) - num(o.amount_paid)))),
+      h("div", { class: "inv-sums" }, num(o.discount) > 0 && h("p", {}, I.disc, ": −", m(o.discount)),
+        h("p", { class: "inv-total" }, I.total, ": ", m(o.total))),
       pays.length > 0 && h("section", {}, h("h3", {}, I.pays), h("table", { class: "inv-table small" }, h("tbody", {}, pays.map((p) => h("tr", {}, h("td", {}, D(p.paid_at)), h("td", {}, methodName[p.method]), h("td", {}, p.reference ? bdi(p.reference) : ""), h("td", {}, m(p.amount))))))),
       h("p", { class: "inv-thanks" }, I.thanks)));
 });
