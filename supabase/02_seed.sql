@@ -67,13 +67,13 @@ INSERT INTO pages(slug,title_ar,title_en,body_ar,body_en) VALUES('about','من �
 بنوفر قطع غيار وإكسسوارات وقطع صيانة للعربيات الكورية في مصر، للأفراد وللورش والتجار.
 
 ## طريقتنا
-بنكتب على كل منتج نوعه (أصلي OEM أو تجاري) وحالته (جديد أو مستعمل أو مجدد) والشركة المصنّعة. ومش بنعرض توافق مع عربية إلا لما يكون متراجع.
+بنكتب على كل منتج نوعه (أصلي أو تجاري) وحالته (جديد أو مستعمل أو مجدد) والشركة المصنّعة. ومش بنعرض توافق مع عربية إلا لما يكون متراجع.
 
 إحنا متجر مستقل، وأسماء الشركات مذكورة للتعريف بالتوافق فقط.','## A store focused on Korean cars
 We supply spare parts, accessories and service items for Korean vehicles in Egypt, to retail customers, workshops and traders.
 
 ## How we work
-Every product states whether it is genuine OEM or aftermarket, its condition (new, used or refurbished) and its manufacturer. We only show vehicle fitment that has been checked.
+Every product states whether it is genuine or aftermarket, its condition (new, used or refurbished) and its manufacturer. We only show vehicle fitment that has been checked.
 
 We are an independent seller. Brand names are used only to describe compatibility.');
 INSERT INTO pages(slug,title_ar,title_en,body_ar,body_en) VALUES('shipping','سياسة الشحن','Shipping policy','## التكلفة
@@ -117,14 +117,14 @@ To fulfil orders and answer enquiries. We do not sell your data and we do not st
 ## Your rights
 You may ask us to correct or delete your data.');
 INSERT INTO pages(slug,title_ar,title_en,body_ar,body_en) VALUES('terms','الشروط والأحكام','Terms and conditions','الأسعار بالجنيه المصري. الطلب بيتأكد بعد مراجعة التوفر. العميل مسؤول عن صحة بيانات العربية اللي بيبعتها. لو مش متأكد من التوافق اطلب مراجعة قبل الشراء.','Prices are in Egyptian pounds. Orders are confirmed after availability is checked. Customers are responsible for the accuracy of vehicle details they provide. If unsure about fitment, request a check before buying.');
-INSERT INTO pages(slug,title_ar,title_en,body_ar,body_en) VALUES('faq','الأسئلة الشائعة','Frequently asked questions','## إيه الفرق بين الأصلي OEM والتجاري والمستعمل؟
-**أصلي (Genuine OEM):** قطعة من الشركة المصنّعة للعربية أو موردها المعتمد وبتغليفها.
+INSERT INTO pages(slug,title_ar,title_en,body_ar,body_en) VALUES('faq','الأسئلة الشائعة','Frequently asked questions','## إيه الفرق بين الأصلي والتجاري والمستعمل؟
+**أصلي (Genuine):** قطعة من الشركة المصنّعة للعربية أو موردها المعتمد وبتغليفها.
 **تجاري (Aftermarket):** قطعة من مصنع مستقل، مش من الشركة المصنّعة للعربية.
 **مستعمل:** قطعة اتركبت قبل كده، سواء كانت أصلية أو تجارية.
 
 ## أعرف رقم القطعة منين؟
-من القطعة القديمة أو الفاتورة، أو اسألنا واحنا نساعدك.','## Genuine OEM, aftermarket and used: what is the difference?
-**Genuine OEM:** supplied by the vehicle maker or its authorised supplier, in its packaging.
+من القطعة القديمة أو الفاتورة، أو اسألنا واحنا نساعدك.','## Genuine, aftermarket and used: what is the difference?
+**Genuine:** supplied by the vehicle maker or its authorised supplier, in its packaging.
 **Aftermarket:** made by an independent manufacturer, not by the vehicle maker.
 **Used:** previously fitted, whether originally genuine or aftermarket.
 
@@ -140,6 +140,6 @@ insert into settings(key,value) values('default_shipping_fee','') on conflict do
 insert into settings(key,value) values('prices_published','') on conflict do nothing;
 
 update pages SET
-  body_ar = replace(body_ar, 'بنكتب على كل منتج نوعه (أصلي OEM أو تجاري) وحالته (جديد أو مستعمل أو مجدد) والشركة المصنّعة.', 'بنكتب على المنتج الشركة المصنّعة، ونوعه (أصلي OEM أو تجاري) وحالته لما نكون متأكدين منهم.'),
-  body_en = replace(body_en, 'Every product states whether it is genuine OEM or aftermarket, its condition (new, used or refurbished) and its manufacturer.', 'Products show their manufacturer, and whether they are genuine OEM or aftermarket and their condition where we have confirmed it.')
+  body_ar = replace(body_ar, 'بنكتب على كل منتج نوعه (أصلي أو تجاري) وحالته (جديد أو مستعمل أو مجدد) والشركة المصنّعة.', 'بنكتب على المنتج الشركة المصنّعة، ونوعه (أصلي أو تجاري) وحالته لما نكون متأكدين منهم.'),
+  body_en = replace(body_en, 'Every product states whether it is genuine or aftermarket, its condition (new, used or refurbished) and its manufacturer.', 'Products show their manufacturer, and whether they are genuine or aftermarket and their condition where we have confirmed it.')
 WHERE slug = 'about';
