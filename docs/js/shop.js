@@ -53,7 +53,7 @@ function priceEl(p, big) {
   return h("p", { class: "price" + (big ? " big" : "") }, money(unit), p.sale_price != null && h("s", {}, " " + money(p.price)));
 }
 function badges(p) {
-  return h("p", { class: "tags" }, h("span", { class: "tag " + (p.in_stock === false ? "oos" : "avail") }, t(p.in_stock === false ? "avail_out" : "avail_in")), p.authenticity !== "unverified" && h("span", { class: "tag " + (p.authenticity === "genuine_oem" ? "oem" : "") }, t(p.authenticity)),
+  return h("p", { class: "tags" }, h("span", { class: "tag " + (p.in_stock === false ? "oos" : "avail") }, t(p.in_stock === false ? "avail_out" : "avail_in")), p.manufacturer && h("span", { class: "tag " + (p.authenticity === "genuine_oem" ? "oem" : "") }, p.manufacturer),
     p.condition !== "unverified" && h("span", { class: "tag " + (p.condition === "new" ? "" : "used") }, t(p.condition)));
 }
 function addButton(p, small) {
@@ -211,7 +211,7 @@ export async function product(id) {
   const relBox = await productsTable("related", (rel || []).map((r) => r.id), p.id);
   const qs_ = stepper(20), qty = qs_.input;
   const main = h("img", { id: "main-image", src: p.images?.[0] || "", alt: pname(p), hidden: !p.images?.length });
-  const specs = [["manufacturer", p.manufacturer], ["authenticity", p.authenticity !== "unverified" && t(p.authenticity)], ["condition", p.condition !== "unverified" && t(p.condition)]].filter(([, v]) => v);
+  const specs = [["authenticity", p.manufacturer], ["condition", p.condition !== "unverified" && t(p.condition)]].filter(([, v]) => v);
   const wa = waLink(t("wa_product") + " " + pname(p));
   return layout(h("section", { class: "wrap section" },
     h("p", { class: "crumbs" }, h("a", { href: "#/catalog" }, t("catalog")), " / ", pname(p)),
