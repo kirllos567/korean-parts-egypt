@@ -60,7 +60,7 @@ const EXTRA = {
   bank_transfer: { ar: "تحويل بنكي", en: "Bank transfer" },
   low_left: { ar: "كمية محدودة", en: "Limited quantity" },
   seo_note: { ar: "", en: "" },
-  inq_vin_title: { ar: "ابعت رقم الشاسيه أو القطعة المطلوبة", en: "Send your VIN or the part you need" },
+  inq_part_title: { ar: "اسأل عن قطعة", en: "Ask about a part" },
   contact_title: { ar: "اتصل بينا", en: "Contact us" },
   thanks: { ar: "شكرًا! هنرد عليك قريبًا.", en: "Thank you! We will reply soon." },
   partially_paid: { ar: "مدفوع جزئيًا", en: "Partially paid" },

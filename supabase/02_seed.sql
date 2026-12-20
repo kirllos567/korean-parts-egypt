@@ -123,19 +123,13 @@ INSERT INTO pages(slug,title_ar,title_en,body_ar,body_en) VALUES('faq','الأس
 **مستعمل:** قطعة اتركبت قبل كده، سواء كانت أصلية أو تجارية.
 
 ## أعرف رقم القطعة منين؟
-من القطعة القديمة أو الفاتورة، أو ابعتلنا رقم الشاسيه.
-
-## هل رقم الشاسيه بيأكد التوافق تلقائيًا؟
-لا. فريقنا بيراجعه يدوي قبل ما يرد عليك.','## Genuine OEM, aftermarket and used: what is the difference?
+من القطعة القديمة أو الفاتورة، أو اسألنا واحنا نساعدك.','## Genuine OEM, aftermarket and used: what is the difference?
 **Genuine OEM:** supplied by the vehicle maker or its authorised supplier, in its packaging.
 **Aftermarket:** made by an independent manufacturer, not by the vehicle maker.
 **Used:** previously fitted, whether originally genuine or aftermarket.
 
 ## Where do I find the part number?
-On the old part or an invoice, or send us your VIN.
-
-## Does a VIN confirm fitment automatically?
-No. Our team checks it manually before replying.');
+On the old part or an invoice, or ask us and we will help.');
 INSERT INTO settings (key, value) VALUES ('max_order_qty', '20') ON CONFLICT (key) DO NOTHING;
 INSERT INTO pages (slug, title_ar, title_en, body_ar, body_en) VALUES ('payment', 'طرق الدفع', 'Payment information',
  E'طرق الدفع المتاحة بتظهر لك في صفحة إتمام الطلب. الطلب مش بيتسجل إنه مدفوع غير لما الدفع يتأكد.\n\nمش بنخزن بيانات الكروت البنكية.',

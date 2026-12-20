@@ -141,7 +141,7 @@ export const inquiries = guard(async (params) => {
   const { data } = await q;
   return shell("inquiries", h("h1", {}, a("inquiries")), h("p", {}, ["", "new", "checking", "quoted", "closed"].map((s) => h("a", { class: "btn ghost small-btn", href: "#/admin/inquiries" + qs({ status: s }) }, s ? t("request_status_" + s) : t("all_categories")), " ")),
     data.length ? data.map((i) => { const notes = h("input", { value: i.admin_notes || "", placeholder: a("notes"), maxLength: 500 }); const st = h("select", {}, ["new", "checking", "quoted", "closed"].map((s) => h("option", { value: s, selected: s === i.status }, t("request_status_" + s))));
-      return h("div", { class: "panel" }, h("p", {}, h("strong", {}, i.number), " · ", i.kind, " · ", date(i.created_at)), h("p", {}, i.full_name, " · ", h("bdi", { dir: "ltr" }, i.phone), i.email && " · " + i.email), i.vin && h("p", {}, "VIN: ", h("bdi", { dir: "ltr" }, i.vin)), i.car && h("p", {}, i.car), h("p", {}, i.message),
+      return h("div", { class: "panel" }, h("p", {}, h("strong", {}, i.number), " · ", i.kind, " · ", date(i.created_at)), h("p", {}, i.full_name, " · ", h("bdi", { dir: "ltr" }, i.phone), i.email && " · " + i.email), i.car && h("p", {}, i.car), h("p", {}, i.message),
         h("div", { class: "inline" }, st, notes, h("button", { class: "btn small-btn", onclick: async () => { const { error } = await sb.from("inquiries").update({ status: st.value, admin_notes: notes.value || null }).eq("id", i.id); flash(error ? errText(error) : a("saved"), error ? "error" : "ok"); } }, t("save")))); }) : h("p", { class: "empty" }, a("none")));
 });
 

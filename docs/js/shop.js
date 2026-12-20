@@ -17,7 +17,7 @@ function goBack() { if (trail.length > 1) { trail.pop(); location.hash = trail[t
 export function layout(...main) {
   const store = setting("store_name") || "Abanobco Auto Parts";
   document.title = store;
-  const nav = [["#/catalog", t("catalog")], ["#/oem", t("oem_search")], ["#/request", t("vin_request")], ["#/wholesale", t("wholesale")], ["#/contact", t("contact")]];
+  const nav = [["#/catalog", t("catalog")], ["#/oem", t("oem_search")], ["#/request", t("ask_part")], ["#/wholesale", t("wholesale")], ["#/contact", t("contact")]];
   const here = location.hash.split("?")[0];
   const badge = h("b", { class: "badge", hidden: !cart.count() }, cart.count());
   window.addEventListener("cartchange", () => { badge.textContent = cart.count(); badge.hidden = !cart.count(); });
@@ -331,7 +331,7 @@ export async function track(params) {
   return layout(h("section", { class: "wrap section narrow start" }, h("h1", {}, t("track_order")), form, out));
 }
 
-// ---------------------------------------------------------------- inquiries: VIN/part request, wholesale, contact
+// ---------------------------------------------------------------- inquiries: part request, wholesale, contact
 function inquiryPage(kind, titleKey, introKey, opts = {}) {
   return async (params) => {
     const title = t(titleKey), intro = introKey ? t(introKey) : "";
@@ -342,7 +342,7 @@ function inquiryPage(kind, titleKey, introKey, opts = {}) {
       e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
       if (d.website) return; // honeypot
       btn.disabled = true;
-      const { data, error } = await sb.rpc("submit_inquiry", { p: { kind: kind === "vin" ? (d.vin ? "vin" : "part") : kind, full_name: d.full_name, phone: d.phone, email: d.email, vin: d.vin, car: d.car || d.business, message: d.message } });
+      const { data, error } = await sb.rpc("submit_inquiry", { p: { kind, full_name: d.full_name, phone: d.phone, email: d.email, car: d.car || d.business, message: d.message } });
       btn.disabled = false;
       if (error) return flash(errText(error), "error");
       e.target.reset(); result.replaceChildren(h("p", { class: "flash ok" }, t("thanks") + " " + t("ref_number") + ": ", h("bdi", { dir: "ltr" }, data)));
@@ -350,13 +350,13 @@ function inquiryPage(kind, titleKey, introKey, opts = {}) {
       intro && h("p", { class: "muted" }, intro),
       field("full_name", t("full_name"), { required: true }), field("phone", t("phone"), { required: true, type: "tel", dir: "ltr", minLength: 6, maxLength: 30 }),
       field("email", t("email_optional"), { type: "email" }),
-      opts.vin && field("vin", t("vin_optional"), { dir: "ltr", maxLength: 30 }), opts.car && field("car", opts.carLabelKey ? t(opts.carLabelKey) : t("model")),
+      opts.car && field("car", opts.carLabelKey ? t(opts.carLabelKey) : t("model")),
       h("label", { class: "field" }, h("span", {}, t("message")), h("textarea", { name: "message", required: true, minLength: 2, maxLength: 3000, rows: 5 }, params?.get("part") || "")),
       h("div", { class: "sr", "aria-hidden": "true" }, h("input", { name: "website", tabIndex: -1, autocomplete: "off" })), btn);
     return layout(h("section", { class: "wrap section narrow start" }, h("h1", {}, title), form, result));
   };
 }
-export const requestPage = inquiryPage("vin", "inq_vin_title", "vin_disclaimer", { vin: true, car: true });
+export const requestPage = inquiryPage("part", "inq_part_title", "", { car: true });
 export const wholesalePage = inquiryPage("wholesale", "ws_title", "ws_text", { car: true, carLabelKey: "business_name" });
 export const contactPage = inquiryPage("contact", "contact_title", "", {});
 
