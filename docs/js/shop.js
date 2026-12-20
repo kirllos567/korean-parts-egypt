@@ -53,7 +53,7 @@ function priceEl(p, big) {
   return h("p", { class: "price" + (big ? " big" : "") }, money(unit), p.sale_price != null && h("s", {}, " " + money(p.price)));
 }
 function badges(p) {
-  return h("p", { class: "tags" }, p.in_stock === false && h("span", { class: "tag oos" }, t("avail_out")), p.authenticity !== "unverified" && h("span", { class: "tag " + (p.authenticity === "genuine_oem" ? "oem" : "") }, t(p.authenticity)),
+  return h("p", { class: "tags" }, h("span", { class: "tag " + (p.in_stock === false ? "oos" : "avail") }, t(p.in_stock === false ? "avail_out" : "avail_in")), p.authenticity !== "unverified" && h("span", { class: "tag " + (p.authenticity === "genuine_oem" ? "oem" : "") }, t(p.authenticity)),
     p.condition !== "unverified" && h("span", { class: "tag " + (p.condition === "new" ? "" : "used") }, t(p.condition)));
 }
 function addButton(p, small) {
@@ -118,10 +118,10 @@ function rowEl(p, onChange) {
   const st = stepper(99, start, 0, () => { const n = row.qty(); total.replaceChildren(tag(unit * n)); cartSet(p.id, n); onChange?.(); });
   const row = h("tr", {},
     h("td", { class: "pt-img" }, h("a", { href: "#/p/" + p.id, tabIndex: -1, "aria-hidden": "true" }, img ? h("img", { src: img, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "icon" }, "⚙"))),
-    h("td", { class: "pt-name" }, h("a", { href: "#/p/" + p.id }, pname(p)), oos && h("span", { class: "tag oos" }, t("avail_out"))),
+    h("td", { class: "pt-name" }, h("a", { href: "#/p/" + p.id }, pname(p)), h("span", { class: "tag " + (oos ? "oos" : "avail") }, t(oos ? "avail_out" : "avail_in"))),
     h("td", { class: "pt-vendor" }, p.manufacturer || "—"),
     h("td", { class: "pt-price", "data-l": t("price") }, ask ? t("price_on_request") : [tag(unit), p.sale_price != null && h("s", { class: "was" }, Number(p.price).toLocaleString("en-US"))]),
-    h("td", { class: "pt-qty" }, oos ? h("span", { class: "oos-note" }, t("avail_out")) : ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us")) : st.el), total);
+    h("td", { class: "pt-qty" }, oos ? h("span", { class: "oos-note" }, t("unavailable_now")) : ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us")) : st.el), total);
   row.qty = () => (oos ? 0 : Math.max(0, Math.min(99, parseInt(st.input.value, 10) || 0)));
   row.sum = () => (ask ? 0 : unit * row.qty());
   return row;

@@ -37,11 +37,14 @@ select assert_true((select stock from products where id = :e1) = 42 and (select 
 select assert_true((select subtotal = 720 + 250 and total = 970 + 30 - 50 from orders where id = :oide));
 select assert_true((select count(*) from stock_movements where order_id = :oide and reason like '%edited') = 3);
 
--- more than the shelf holds is refused and nothing changes
+-- more than the recorded quantity is accepted; the quantity stops at zero
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
-select expect_error(format($$ select update_order_full(%s, '{"items":[{"id":%s,"quantity":500,"unit_price":90}]}'::jsonb) $$, :oide, :linee1), 'insufficient_stock:E1');
+select update_order_full(:oide, format('{"items":[{"id":%s,"quantity":500,"unit_price":90}]}', :linee1)::jsonb);
 reset role;
-select assert_true((select stock from products where id = :e1) = 42 and (select quantity from order_items where id = :linee1) = 8);
+select assert_true((select stock from products where id = :e1) = 0 and (select quantity from order_items where id = :linee1) = 500);
+set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select update_order_full(:oide, format('{"items":[{"id":%s,"quantity":8,"unit_price":90}]}', :linee1)::jsonb);
+reset role;
 
 -- bad input
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';

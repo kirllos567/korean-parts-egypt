@@ -60,6 +60,20 @@ export const guard = (fn) => async (...args) => {
 };
 
 // ---------------------------------------------------------------- products
+// Availability cell: shows the current state and one button to switch it. Saved at once, success or failure is shown.
+const availCell = (p) => {
+  const tag = h("span", { class: "tag " + (p.in_stock ? "avail" : "oos") }), btn = h("button", { type: "button", class: "btn ghost small-btn" });
+  const draw = () => { tag.className = "tag " + (p.in_stock ? "avail" : "oos"); tag.textContent = t(p.in_stock ? "avail_in" : "avail_out"); btn.textContent = t(p.in_stock ? "avail_make_out" : "avail_make_in"); };
+  btn.onclick = async () => {
+    btn.disabled = true;
+    const next = !p.in_stock, { error } = await sb.from("products").update({ in_stock: next }).eq("id", p.id);
+    btn.disabled = false;
+    if (error) return flash(errText(error), "error");
+    p.in_stock = next; draw(); flash(t("saved_ok"));
+  };
+  draw();
+  return h("span", { class: "avail-cell" }, tag, " ", btn);
+};
 // One-click switch for a product: visibility (is_active) or availability (in_stock). Saves at once; nothing is deleted.
 const flip = (p, field, onKey, offKey) => {
   const btn = h("button", { type: "button", class: "btn small-btn " + (p[field] ? "" : "ghost") }, t(p[field] ? onKey : offKey));
@@ -85,7 +99,7 @@ export const products = guard(async (params) => {
     field(t("category"), h("select", { name: "category" }, h("option", { value: "" }, t("all_categories")), cats.map((c) => h("option", { value: c.id, selected: String(c.id) === cat }, pick(c, "name"))))), h("button", { class: "btn" }, t("apply")));
   return shell("products", h("div", { class: "head" }, h("h1", {}, a("products") + ` (${count})`), h("a", { class: "btn red", href: "#/admin/product/new" }, a("newp"))), filt,
     table([a("sku"), t("name_ar"), t("brand_col"), t("category"), t("price"), t("stock"), t("visibility"), t("avail_label"), ""], data.map((p) => h("tr", {}, h("td", {}, h("bdi", { dir: "ltr" }, p.sku)), h("td", {}, p.name_ar, p.needs_review && h("span", { class: "tag sample" }, a("needs_review"))), h("td", {}, p.manufacturer || "—"), h("td", {}, pick(cats.find((c) => c.id === p.category_id) || {}, "name") || "—"), h("td", {}, money(p.price)), h("td", {}, p.stock ?? "—"),
-      h("td", {}, flip(p, "is_active", "vis_on", "vis_off")), h("td", {}, flip(p, "in_stock", "avail_in", "avail_out")), h("td", {}, h("a", { href: "#/admin/product/" + p.id }, a("edit")))))));
+      h("td", {}, flip(p, "is_active", "vis_on", "vis_off")), h("td", {}, availCell(p)), h("td", {}, h("a", { href: "#/admin/product/" + p.id }, a("edit")))))));
 });
 
 export const productForm = guard(async (id) => {

@@ -37,7 +37,7 @@ select expect_error($$ select * from rate_limit $$, 'permission denied');
 -- place an order as a guest; prices come from the database, not the client
 select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"Nasr City","address":"1 Test Street","items":[{"product_id":1,"qty":2,"price":0.01}]}') ->> 'number' as order_number \gset
 select assert_true((select total from (select (track_order(:'order_number','01012345678') ->> 'total')::numeric total) t) = 200);
-select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":1,"qty":4}]}') $$, 'out_of_stock');   -- only 3 in stock
+select assert_true((select (x->>'ok')::boolean from jsonb_array_elements(check_cart('[{"product_id":1,"qty":4}]'::jsonb)) x));   -- the recorded quantity (3) never blocks an available product
 select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":3,"qty":1}]}') $$, 'out_of_stock');   -- stock never counted
 select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":3,"qty":1}]}') $$, 'out_of_stock');   -- inactive
 select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":1,"qty":-5}]}') $$, 'bad_quantity');

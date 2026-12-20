@@ -41,9 +41,9 @@ select assert_true((select full_name from customers where phone = '01155550001')
 
 -- ===== TEST 6: ordering more than available is rejected by the server (stock 10, asking 11); inactive/unknown products too
 set request.jwt.claim.sub = ''; set role anon;
-select expect_error(format($$ select place_order('{"full_name":"Too Many","phone":"01155550009","items":[{"product_id":%s,"qty":11}]}') $$, :b1), 'out_of_stock');
-select expect_error(format($$ select place_order('{"full_name":"Split Lines","phone":"01155550009","items":[{"product_id":%s,"qty":6},{"product_id":%s,"qty":6}]}') $$, :b1, :b1), 'out_of_stock');   -- same product twice adds up
-select assert_true((select (check_cart(format('[{"product_id":%s,"qty":11}]', :b1)::jsonb) -> 0 ->> 'ok') = 'false'));
+select assert_true((select (x->>'ok')::boolean from jsonb_array_elements(check_cart(format('[{"product_id":%s,"qty":11}]', :b1)::jsonb)) x));   -- more than the recorded quantity is fine
+select expect_error(format($$ select place_order('{"full_name":"Too Many","phone":"01155550009","items":[{"product_id":%s,"qty":21}]}') $$, :b1), 'bad_quantity');   -- the per-line cap still applies
+select assert_true((select (check_cart(format('[{"product_id":%s,"qty":11}]', :b1)::jsonb) -> 0 ->> 'ok') = 'true'));
 select assert_true((select (check_cart(format('[{"product_id":%s,"qty":10}]', :b1)::jsonb) -> 0 ->> 'ok') = 'true'));
 reset role;
 select assert_true((select count(*) from customers where phone = '01155550009') = 0);   -- failed order leaves no customer behind
@@ -129,8 +129,8 @@ select id as oid4a from orders where number = :'o4a' \gset
 select id as oid4b from orders where number = :'o4b' \gset
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select set_order_status(:oid4a, 'confirmed', 'ok');
-select expect_error(format($$ select set_order_status(%s, 'confirmed') $$, :oid4b), 'insufficient_stock:B4');
-select assert_true((select stock from products where id = :b4) = 0 and (select status from orders where id = :oid4b) = 'pending' and not (select stock_deducted from orders where id = :oid4b));
+select set_order_status(:oid4b, 'confirmed', 'ok');   -- an available product can always be confirmed; the recorded quantity stops at zero
+select assert_true((select stock from products where id = :b4) = 0 and (select status from orders where id = :oid4b) = 'confirmed');
 reset role;
 set request.jwt.claim.sub = ''; set role anon; select assert_true((select count(*) from products where sku = 'B4') = 1); reset role;   -- zero quantity no longer hides a product (visibility is manual)
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
