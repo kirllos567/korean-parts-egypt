@@ -130,6 +130,7 @@ export function errText(e) {
   if (m.includes("order_already_released")) return t("err_final");
   if (m.includes("order_closed")) return t("err_closed");
   if (m.includes("already_paid")) return t("err_paid");
+  if (m.includes("nothing_due")) return t("err_paid");
   if (m.includes("bad_amount") || m.includes("bad_method") || m.includes("bad_date")) return t("err_amount");
   if (m.includes("reason_required")) return t("err_reason");
   if (m.includes("already_reversed")) return t("err_reversed");

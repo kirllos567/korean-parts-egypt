@@ -7,7 +7,7 @@ let route = () => {};
 export const setRoute = (fn) => (route = fn);
 
 const Z = {
-  ar: { sales: "إجمالي المبيعات", collected: "المدفوعات المحصّلة", outstanding: "أرصدة العملاء المتبقية", unpaid_v: "قيمة الطلبات غير المدفوعة", partial_v: "قيمة الطلبات المدفوعة جزئيًا", partial_rem: "المتبقي على المدفوعة جزئيًا",
+  ar: { acct_pay: "تسجيل دفعة على الحساب", acct_note: "الدفعة بتتخصم من إجمالي حساب العميل وبتتوزع على أقدم الفواتير الأول.", statement: "كشف الحساب", st_order: "فاتورة", st_payment: "دفعة", st_debit: "عليه", st_credit: "له", st_balance: "الرصيد", acct_due: "المتبقي على العميل", acct_applied: "اتخصم من الحساب:", nothing_due: "مفيش مبلغ مستحق على العميل ده.", sales: "إجمالي المبيعات", collected: "المدفوعات المحصّلة", outstanding: "أرصدة العملاء المتبقية", unpaid_v: "قيمة الطلبات غير المدفوعة", partial_v: "قيمة الطلبات المدفوعة جزئيًا", partial_rem: "المتبقي على المدفوعة جزئيًا",
     fin: "الملخص المالي", ord: "الطلبات", inv: "المخزون", cus: "العملاء", total_orders: "إجمالي الطلبات", active_p: "المنتجات النشطة", low: "كمية قليلة (١–٢)", out: "نفدت (٠)", notcounted: "الكمية لم تُجرد",
     best: "الأكثر مبيعًا", tot_c: "إجمالي العملاء", new_c: "عملاء جدد", ret_c: "عملاء عائدون", bal_c: "عملاء عليهم رصيد", today: "اليوم", week: "الأسبوع", month: "الشهر", year: "السنة", custom: "فترة مخصصة", from: "من", to: "إلى", show: "عرض",
     qty: "الكمية", revenue: "الإيراد", search: "بحث", order_no: "رقم الطلب", customer: "العميل", all: "الكل", pay_status: "حالة الدفع", ord_status: "حالة الطلب", export: "تصدير CSV", none: "لا توجد بيانات",
@@ -20,7 +20,7 @@ const Z = {
     sales_by_date: "المبيعات حسب التاريخ", payments_by_date: "المدفوعات حسب التاريخ", orders_by_status: "الطلبات حسب الحالة", best_sellers: "الأكثر مبيعًا", outstanding_by_customer: "المتبقي حسب العميل",
     date: "التاريخ", orders: "الطلبات", payments: "الدفعات", exports: "تصدير بيانات", pick_order: "اختر الطلب", no_open: "لا توجد طلبات عليها رصيد.", action: "العملية", when: "الوقت", who: "المستخدم", entity: "العنصر", details: "التفاصيل",
     cancel_warn: "تحذير: الطلب الملغي أو المرتجع حالته نهائية.", paid_note: "تم تسجيل الدفعة.", orig: "الدفعة الأصلية" },
-  en: { sales: "Total sales", collected: "Payments collected", outstanding: "Outstanding customer balances", unpaid_v: "Unpaid order value", partial_v: "Partially paid order value", partial_rem: "Remaining on partially paid",
+  en: { acct_pay: "Record payment on account", acct_note: "The payment comes off the customer's total tab and is applied to the oldest invoices first.", statement: "Account statement", st_order: "Invoice", st_payment: "Payment", st_debit: "Debit", st_credit: "Credit", st_balance: "Balance", acct_due: "Customer owes", acct_applied: "Taken off the account:", nothing_due: "This customer owes nothing.", sales: "Total sales", collected: "Payments collected", outstanding: "Outstanding customer balances", unpaid_v: "Unpaid order value", partial_v: "Partially paid order value", partial_rem: "Remaining on partially paid",
     fin: "Financial overview", ord: "Orders", inv: "Inventory", cus: "Customers", total_orders: "Total orders", active_p: "Active products", low: "Low stock (1–2)", out: "Out of stock (0)", notcounted: "Stock not counted yet",
     best: "Best-selling products", tot_c: "Total customers", new_c: "New customers", ret_c: "Returning customers", bal_c: "Customers with a balance", today: "Today", week: "This week", month: "This month", year: "This year", custom: "Custom range", from: "From", to: "To", show: "Show",
     qty: "Qty", revenue: "Revenue", search: "Search", order_no: "Order number", customer: "Customer", all: "All", pay_status: "Payment status", ord_status: "Order status", export: "Export CSV", none: "No data",
@@ -152,6 +152,38 @@ function paymentForm(order, done, onCancel) {
   return form;
 }
 
+// One payment that comes off the customer's whole tab (oldest invoices first).
+function accountPaymentForm(c, done, onCancel) {
+  const key = uid(); let busy = false;
+  const due = num(c.outstanding);
+  const warn = h("div", {});
+  const form = h("form", { class: "form panel", onsubmit: (e) => { e.preventDefault(); submit(null); } },
+    h("h3", {}, z("acct_pay") + " · ", bdi(c.code), " · ", z("acct_due") + ": " + EGP(due)), h("p", { class: "muted small" }, z("acct_note")),
+    field(z("amount"), h("input", { name: "amount", type: "number", step: "0.01", min: "0.01", required: true, value: due > 0 ? due.toFixed(2) : "", inputMode: "decimal" })),
+    field(z("pay_date"), h("input", { name: "paid_at", type: "date", required: true, value: iso(new Date()), max: iso(new Date(Date.now() + 86400000)) })),
+    field(z("method"), h("select", { name: "method" }, ["cash", "bank_transfer", "mobile_wallet", "other"].map((m) => h("option", { value: m }, z(m))))),
+    field(z("ref"), h("input", { name: "reference", maxLength: 100 })), field(z("pnotes"), h("input", { name: "notes", maxLength: 500 })), warn,
+    h("p", {}, h("button", { class: "btn red", id: "paybtn" }, z("record")), " ", h("button", { class: "btn ghost", type: "button", onclick: onCancel }, z("cancel"))));
+  async function submit(overpay) {
+    if (busy) return; busy = true;
+    const d = Object.fromEntries(new FormData(form)), btn = form.querySelector("#paybtn"); btn.disabled = true;
+    const { data, error } = await sb.rpc("record_customer_payment", { p_customer: c.id, p_amount: Number(d.amount), p_method: d.method, p_paid_at: d.paid_at, p_reference: d.reference || null, p_notes: d.notes || null, p_key: key, p_overpay: overpay });
+    busy = false; btn.disabled = false;
+    if (error) {
+      const m = /overpayment:([\d.]+)/.exec(error.message || "");
+      if (m) {
+        warn.replaceChildren(h("div", { class: "flash error" }, h("strong", {}, z("over_title")), h("p", {}, z("over_body") + " " + EGP(m[1])),
+          h("p", {}, h("button", { class: "btn small-btn", type: "button", onclick: () => submit("cap") }, z("over_cap"))), h("p", {}, h("button", { class: "btn small-btn red", type: "button", onclick: () => submit("credit") }, z("over_credit")))));
+        return;
+      }
+      if ((error.message || "").includes("nothing_due")) return flash(z("nothing_due"), "error");
+      return flash(errText(error), "error");
+    }
+    flash(z("acct_applied") + " " + EGP(data?.applied ?? d.amount)); done();
+  }
+  return form;
+}
+
 // Full edit form for one order: customer details, items (quantity, price, add, remove), discount, delivery, notes.
 function editPanel(o, items, govs, route) {
   const rows = items.map((i) => ({ id: i.id, sku: i.sku, name: (lang === "ar" ? i.name_ar : i.name_en) || i.name_ar, qty: i.quantity, price: num(i.unit_price) }));
@@ -265,12 +297,24 @@ export const customers = guard(async (params) => {
       h("td", {}, c.orders_count), h("td", {}, EGP(c.total_sales)), h("td", {}, EGP(c.total_paid)), h("td", {}, num(c.outstanding) > 0 ? h("strong", {}, EGP(c.outstanding)) : EGP(0))))) : h("p", { class: "muted" }, z("none")));
 });
 
+// Account statement: every invoice adds to the tab, every payment comes off it, with the running balance.
+const statementTable = (orders, pays) => {
+  const rows = [
+    ...orders.filter((o) => !["cancelled", "returned"].includes(o.status)).map((o) => ({ d: String(o.created_at).slice(0, 10), k: 0, id: o.id, label: z("st_order") + " ", ref: o.number, link: "#/admin/order/" + o.id, debit: num(o.total), credit: 0 })),
+    ...pays.map((p) => ({ d: String(p.paid_at).slice(0, 10), k: 1, id: p.id, label: z("st_payment") + " · " + z(p.method) + (p.kind === "reversal" ? " · " + z("reversal") : ""), ref: "", debit: 0, credit: num(p.amount) })),
+  ].sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.k - y.k || x.id - y.id);
+  let bal = 0;
+  if (!rows.length) return h("p", { class: "muted" }, z("none"));
+  return table([t("date"), "", z("st_debit"), z("st_credit"), z("st_balance")], rows.map((r) => { bal += r.debit - r.credit;
+    return h("tr", {}, h("td", {}, day(r.d)), h("td", {}, r.label, r.link ? h("a", { href: r.link }, bdi(r.ref)) : ""), h("td", {}, r.debit ? EGP(r.debit) : ""), h("td", {}, r.credit ? EGP(r.credit) : ""), h("td", {}, h("strong", {}, EGP(bal)))); }));
+};
+
 export const customerDetail = guard(async (id) => {
   const [{ data: c }, { data: os }, { data: pays }, { data: govs }] = await Promise.all([sb.from("customer_summary").select("*").eq("id", id).single(), sb.from("orders").select("*").eq("customer_id", id).order("created_at", { ascending: false }),
     sb.from("payments").select("*").eq("customer_id", id).order("id", { ascending: false }), sb.from("governorates").select("code,name_ar,name_en").order("name_en")]);
   const open = os.filter((o) => !["cancelled", "returned"].includes(o.status) && num(o.total) - num(o.amount_paid) > 0);
   const f = (name, label, attrs = {}) => field(label, h("input", { name, maxLength: 200, value: c[name] || "", ...attrs }));
-  const payBox = h("div", {});
+  const payBox = h("div", {}), accBox = h("div", {});
   const pickOrder = h("select", {}, open.map((o) => h("option", { value: o.id }, o.number + " — " + EGP(num(o.total) - num(o.amount_paid)))));
   const form = h("form", { class: "form panel", onsubmit: async (e) => {
     e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
@@ -282,7 +326,9 @@ export const customerDetail = guard(async (id) => {
   return shell("customers", h("p", {}, h("a", { href: "#/admin/customers" }, "← " + a("customers"))), h("h1", {}, z("cust_profile") + " ", bdi(c.code)),
     h("div", { class: "stats" }, h("div", {}, h("strong", {}, c.orders_count), h("small", {}, z("orders_n"))), h("div", {}, h("strong", {}, EGP(c.total_sales)), h("small", {}, z("t_sales"))), h("div", {}, h("strong", {}, EGP(c.total_paid)), h("small", {}, z("t_paid"))),
       h("div", {}, h("strong", {}, EGP(c.outstanding)), h("small", {}, z("t_out"))), num(c.credit) > 0 && h("div", {}, h("strong", {}, EGP(c.credit)), h("small", {}, z("credit")))),
-    h("p", { class: "muted small" }, z("registered") + ": " + when(c.created_at)), form,
+    h("p", { class: "muted small" }, z("registered") + ": " + when(c.created_at)),
+    num(c.outstanding) > 0 && h("p", {}, h("button", { class: "btn red", onclick: () => accBox.replaceChildren(accountPaymentForm(c, () => route(), () => accBox.replaceChildren())) }, z("acct_pay") + " (" + EGP(c.outstanding) + ")")), accBox, form,
+    h("h2", {}, z("statement")), statementTable(os, pays),
     h("h2", {}, z("order_hist")), exportBtn(z("export"), () => downloadCsv("customer-" + c.code, cols, os)),
     os.length ? table([z("order_no"), t("date"), z("total"), z("paid"), z("balance"), z("ord_status"), z("pay_status"), ""], os.map((o) => h("tr", {}, h("td", {}, h("a", { href: "#/admin/order/" + o.id }, bdi(o.number))), h("td", {}, when(o.created_at)), h("td", {}, EGP(o.total)), h("td", {}, EGP(o.amount_paid)), h("td", {}, EGP(o.balance)),
       h("td", {}, statusTag(o.status)), h("td", {}, payTag(o.payment_status)), h("td", {}, h("a", { class: "btn ghost small-btn", href: "#/admin/invoice/" + o.id + "?lang=" + lang }, z("invoice")))))) : h("p", { class: "muted" }, z("none")),
