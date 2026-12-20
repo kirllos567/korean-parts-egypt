@@ -328,3 +328,6 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
 .oos-box .btn[disabled]{opacity:.45;cursor:not-allowed}
 .tag.avail{background:#e6f4ea;border-color:#7bbf8e;color:#1d6b35;margin-inline-start:6px}
 .avail-cell{white-space:nowrap}
+
+.qty-in{width:76px;padding:6px 8px;text-align:center}
+.row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
