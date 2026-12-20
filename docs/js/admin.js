@@ -99,6 +99,24 @@ const flip = (p, field, onKey, offKey) => {
   };
   return btn;
 };
+// Bulk switch for every product in the current filter (all products when no filter is set). Asks first; nothing is deleted.
+const bulkBtn = (field, scope, total, onKey, offKey, askOn, askOff) => {
+  const btn = h("button", { type: "button", class: "btn ghost" });
+  let allOn = false;
+  const draw = () => { btn.textContent = t(allOn ? offKey : onKey); };
+  scope(sb.from("products").select("id", { count: "exact", head: true }).eq(field, false)).then(({ count }) => { allOn = count === 0; draw(); });
+  btn.onclick = async () => {
+    const next = !allOn;
+    if (!confirm(`${t(next ? askOn : askOff)} (${total})`)) return;
+    btn.disabled = true;
+    const { error } = await scope(sb.from("products").update({ [field]: next }).gte("id", 0));
+    btn.disabled = false;
+    if (error) return flash(errText(error), "error");
+    flash(t("saved_ok")); route();
+  };
+  draw();
+  return btn;
+};
 export const products = guard(async (params) => {
   const q = (params.get("q") || "").trim().replace(/[,()%*\\"'`;]/g, ""), stock = params.get("stock") || "", cat = params.get("category") || "";
   const cats = (await sb.from("categories").select("*").order("sort")).data;
@@ -107,10 +125,17 @@ export const products = guard(async (params) => {
   if (stock === "low") query = query.gte("stock", 1).lte("stock", lowLimit()); else if (stock === "none") query = query.is("stock", null); else if (stock === "hidden") query = query.eq("is_active", false); else if (stock === "out") query = query.eq("in_stock", false);
   if (cat) query = query.eq("category_id", Number(cat));
   const { data, count } = await query;
+  const scope = (qb) => {
+    if (q) qb = qb.or(`name_ar.ilike.%${q}%,name_en.ilike.%${q}%,sku.ilike.%${q}%,oem_norm.ilike.%${q.replace(/[^A-Za-z0-9]/g, "").toUpperCase() || "~"}%`);
+    if (stock === "low") qb = qb.gte("stock", 1).lte("stock", lowLimit()); else if (stock === "none") qb = qb.is("stock", null); else if (stock === "hidden") qb = qb.eq("is_active", false); else if (stock === "out") qb = qb.eq("in_stock", false);
+    if (cat) qb = qb.eq("category_id", Number(cat));
+    return qb;
+  };
+  const bulk = h("div", { class: "bulk-bar" }, bulkBtn("is_active", scope, count, "show_all", "hide_all", "ask_show_all", "ask_hide_all"), bulkBtn("in_stock", scope, count, "avail_all", "unavail_all", "ask_avail_all", "ask_unavail_all"));
   const filt = h("form", { class: "filters", onsubmit: (e) => { e.preventDefault(); const f = e.target; go("#/admin/products" + qs({ q: f.q.value, stock: f.stock.value, category: f.category.value })); } },
     field(t("search"), h("input", { name: "q", value: q })), field(t("availability"), h("select", { name: "stock" }, [["", t("all_categories")], ["low", a("lowc")], ["none", a("unc")], ["hidden", t("hidden")], ["out", t("avail_out")]].map(([v, l]) => h("option", { value: v, selected: v === stock }, l)))),
     field(t("category"), h("select", { name: "category" }, h("option", { value: "" }, t("all_categories")), cats.map((c) => h("option", { value: c.id, selected: String(c.id) === cat }, pick(c, "name"))))), h("button", { class: "btn" }, t("apply")));
-  return shell("products", h("div", { class: "head" }, h("h1", {}, a("products") + ` (${count})`), h("a", { class: "btn red", href: "#/admin/product/new" }, a("newp"))), filt,
+  return shell("products", h("div", { class: "head" }, h("h1", {}, a("products") + ` (${count})`), h("a", { class: "btn red", href: "#/admin/product/new" }, a("newp"))), filt, bulk,
     table([a("sku"), t("name_ar"), t("brand_col"), t("category"), t("price"), t("stock"), ""], data.map((p) => h("tr", {}, h("td", {}, h("bdi", { dir: "ltr" }, p.sku)), h("td", {}, p.name_ar, p.needs_review && h("span", { class: "tag sample" }, a("needs_review"))), h("td", {}, p.manufacturer || "—"), h("td", {}, pick(cats.find((c) => c.id === p.category_id) || {}, "name") || "—"), h("td", {}, money(p.price)), h("td", {}, qtyCell(p)),
       h("td", {}, h("div", { class: "row-actions" }, flip(p, "is_active", "vis_on", "vis_off"), availCell(p), h("a", { href: "#/admin/product/" + p.id }, a("edit"))))))));
 });
