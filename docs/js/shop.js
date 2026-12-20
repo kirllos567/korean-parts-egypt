@@ -53,7 +53,7 @@ function priceEl(p, big) {
   return h("p", { class: "price" + (big ? " big" : "") }, money(unit), p.sale_price != null && h("s", {}, " " + money(p.price)));
 }
 function badges(p) {
-  return h("p", { class: "tags" }, p.authenticity !== "unverified" && h("span", { class: "tag " + (p.authenticity === "genuine_oem" ? "oem" : "") }, t(p.authenticity)),
+  return h("p", { class: "tags" }, p.in_stock === false && h("span", { class: "tag oos" }, t("avail_out")), p.authenticity !== "unverified" && h("span", { class: "tag " + (p.authenticity === "genuine_oem" ? "oem" : "") }, t(p.authenticity)),
     p.condition !== "unverified" && h("span", { class: "tag " + (p.condition === "new" ? "" : "used") }, t(p.condition)));
 }
 function addButton(p, small) {
@@ -75,6 +75,15 @@ export function card(p) {
 const grid = (items) => h("div", { class: "grid" }, items.map(card));
 const LIST = "id,sku,name_ar,name_en,manufacturer,condition,authenticity,price,sale_price,in_stock,images,category_id,is_featured";
 
+// Horizontally scrollable category strip. The selected category is highlighted; "All products" returns to the full list.
+async function categoryBar(selected = "", allOn = false) {
+  const cats = await categories();
+  if (!cats.length) return null;
+  const chip = (href, label, on) => h("a", { class: "catchip" + (on ? " on" : ""), href, "aria-current": on ? "true" : false }, label);
+  return h("nav", { class: "catstrip", "aria-label": t("categories") }, h("div", { class: "wrap catstrip-row" },
+    chip("#/catalog" + qs({ all: "1" }), t("all_products"), allOn && !selected),
+    cats.map((c) => chip("#/catalog" + qs({ category: c.slug }), pick(c, "name"), selected === c.slug))));
+}
 async function categories() { return (await sb.from("categories").select("*").eq("is_active", true).order("sort")).data || []; }
 
 // ---------------------------------------------------------------- sections (Mobis genuine / Korean)
@@ -104,16 +113,16 @@ function cartSet(id, n) {
 // The row total and the table's grand total follow the quantity live.
 function rowEl(p, onChange) {
   const img = p.images?.[0], ask = !pricesPublished(), unit = Number(p.sale_price ?? p.price);
-  const start = Math.min(99, cart.get().find((i) => i.id === p.id)?.qty || 0);
+  const oos = p.in_stock === false, start = oos ? 0 : Math.min(99, cart.get().find((i) => i.id === p.id)?.qty || 0);
   const total = h("td", { class: "pt-total", "data-l": t("line_total") }, ask ? "" : tag(unit * start));
   const st = stepper(99, start, 0, () => { const n = row.qty(); total.replaceChildren(tag(unit * n)); cartSet(p.id, n); onChange?.(); });
   const row = h("tr", {},
     h("td", { class: "pt-img" }, h("a", { href: "#/p/" + p.id, tabIndex: -1, "aria-hidden": "true" }, img ? h("img", { src: img, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "icon" }, "⚙"))),
-    h("td", { class: "pt-name" }, h("a", { href: "#/p/" + p.id }, pname(p))),
+    h("td", { class: "pt-name" }, h("a", { href: "#/p/" + p.id }, pname(p)), oos && h("span", { class: "tag oos" }, t("avail_out"))),
     h("td", { class: "pt-vendor" }, p.manufacturer || "—"),
     h("td", { class: "pt-price", "data-l": t("price") }, ask ? t("price_on_request") : [tag(unit), p.sale_price != null && h("s", { class: "was" }, Number(p.price).toLocaleString("en-US"))]),
-    h("td", { class: "pt-qty" }, ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us")) : st.el), total);
-  row.qty = () => Math.max(0, Math.min(99, parseInt(st.input.value, 10) || 0));
+    h("td", { class: "pt-qty" }, oos ? h("span", { class: "oos-note" }, t("avail_out")) : ask ? h("a", { class: "btn small-btn", href: "#/request" + qs({ kind: "part", part: p.sku }) }, t("ask_us")) : st.el), total);
+  row.qty = () => (oos ? 0 : Math.max(0, Math.min(99, parseInt(st.input.value, 10) || 0)));
   row.sum = () => (ask ? 0 : unit * row.qty());
   return row;
 }
@@ -134,7 +143,7 @@ export async function home() {
   const hero = h("section", { class: "hero", style: settings.hero_image ? `--photo:url('${encodeURI(settings.hero_image)}')` : false },
     h("div", { class: "wrap hero-grid" },
       h("div", { class: "hero-copy" }, h("h1", {}, t("hero_l1"), h("span", { class: "hero-sub" }, t("hero_l2"))),
-        h("p", {}, h("a", { class: "btn red", href: "#/catalog" }, t("catalog")), " ", h("a", { class: "btn outline", href: "#/request" }, t("cant_find")))),
+        h("p", {}, h("a", { class: "btn red", href: "#/catalog?all=1" }, t("all_products")), " ", h("a", { class: "btn outline", href: "#/request" }, t("cant_find")))),
       h("div", { class: "finder" }, h("form", { onsubmit: (e) => { e.preventDefault(); go("#/catalog" + qs({ q: e.target.q.value.trim() })); } },
         h("label", { for: "hero-oem" }, t("search_name_or_number")),
         h("div", { class: "join" }, h("input", { id: "hero-oem", name: "q", placeholder: t("search_name_or_number"), required: true, minLength: 2, maxLength: 80, enterKeyHint: "search" }), h("button", { class: "btn red" }, t("search")))))));
@@ -147,16 +156,16 @@ export async function home() {
   const cta = h("section", { class: "wrap section" }, h("div", { class: "cta" }, h("div", {}, h("h2", {}, t("wa_title")), h("p", {}, t("wa_text"))),
     wa ? h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp")) : h("a", { class: "btn red", href: "#/contact" }, t("contact"))));
   const recent = await productsTable("recent_title", recentIds());
-  return layout(hero, secs, recent, ship, cta);
+  return layout(await categoryBar(), hero, secs, recent, ship, cta);
 }
 
 // ---------------------------------------------------------------- catalog / OEM search
 export async function catalog(params, oemMode) {
   const q = (params.get("q") || "").trim().slice(0, 80), cat = params.get("category") || "", sort = params.get("sort") || "newest", page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
-  const auth = params.get("authenticity") || "";
-  if (!oemMode && !q && !cat && !auth) return layout(h("section", { class: "wrap section" }, h("h1", {}, t("sections_title")), sectionCards()));
+  const auth = params.get("authenticity") || "", all = params.get("all") === "1";
+  if (!oemMode && !q && !cat && !auth && !all) return layout(await categoryBar(), h("section", { class: "wrap section" }, h("h1", {}, t("sections_title")), sectionCards()));
   const cats = await categories();
-  let query = sb.from("products").select(LIST, { count: "exact" }).eq("is_active", true).eq("in_stock", true);
+  let query = sb.from("products").select(LIST, { count: "exact" }).eq("is_active", true);
   if (cat) { const c = cats.find((x) => x.slug === cat); if (c) query = query.eq("category_id", c.id); }
   if (["genuine_oem", "aftermarket"].includes(auth)) query = query.eq("authenticity", auth);
   if (q) {
@@ -168,7 +177,7 @@ export async function catalog(params, oemMode) {
   const { data, count, error } = await query.order(order[0], { ascending: order[1] }).range((page - 1) * PAGE, page * PAGE - 1);
   if (error) throw error;
   const base = oemMode ? "#/oem" : "#/catalog";
-  const nav = (over) => base + qs({ q, category: cat, sort: sort === "newest" ? "" : sort, authenticity: auth, page: "", ...over });
+  const nav = (over) => base + qs({ q, category: cat, all: all ? "1" : "", sort: sort === "newest" ? "" : sort, authenticity: auth, page: "", ...over });
   const filters = h("form", { class: "searchbar", onsubmit: (e) => { e.preventDefault(); go(nav({ q: e.target.q.value.trim() })); } },
     h("input", { name: "q", value: q, maxLength: 80, placeholder: t("search_name_or_number"), "aria-label": t("search"), enterKeyHint: "search" }),
     h("button", { class: "btn red" }, t("search")), q && h("a", { class: "btn ghost", href: nav({ q: "" }) }, t("clear")));
@@ -176,7 +185,7 @@ export async function catalog(params, oemMode) {
   const pager = pages > 1 && h("nav", { class: "pager" }, page > 1 && h("a", { href: nav({ page: page - 1 }) }, t("prev")), h("span", {}, `${page} / ${pages}`), page < pages && h("a", { href: nav({ page: page + 1 }) }, t("next")));
   const empty = h("div", { class: "empty" }, h("p", {}, t(oemMode ? "oem_none" : "no_results")), h("a", { class: "btn red", href: "#/request" + qs({ kind: "part", part: q }) }, t("cant_find")));
   const secRow = SECTIONS.find(([a]) => a === auth);
-  return layout(h("section", { class: "wrap section" }, !oemMode && h("p", { class: "crumbs" }, h("a", { href: "#/catalog" }, t("all_sections"))),
+  return layout(!oemMode && await categoryBar(cat, all), h("section", { class: "wrap section" }, !oemMode && h("p", { class: "crumbs" }, h("a", { href: "#/catalog" }, t("all_sections"))),
     h("h1", {}, t(oemMode ? "oem_search" : secRow ? secRow[1] : "catalog")), filters,
     h("p", { class: "muted" }, `${count ?? 0} ${t("results")}`), data.length ? table(data) : empty, pager));
 }
@@ -188,17 +197,17 @@ const recentIds = () => { try { return JSON.parse(localStorage.getItem(RECENT_KE
 const rememberViewed = (id) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recentIds().filter((x) => x !== id)].slice(0, 8))); } catch { /* storage blocked: skip */ } };
 async function productsTable(titleKey, ids, exclude) {
   if (!ids.length) return null;
-  const { data } = await sb.from("products").select(LIST).in("id", ids).eq("is_active", true).eq("in_stock", true);
+  const { data } = await sb.from("products").select(LIST).in("id", ids).eq("is_active", true);
   const by = Object.fromEntries((data || []).map((p) => [p.id, p]));
   const items = ids.map((i) => by[i]).filter((p) => p && p.id !== exclude);
   return items.length ? h("section", { class: "wrap section" }, h("h2", {}, t(titleKey)), table(items)) : null;
 }
 export async function product(id) {
-  const { data: p } = await sb.from("products").select(LIST + ",description_ar,description_en").eq("id", id).eq("is_active", true).eq("in_stock", true).maybeSingle();
+  const { data: p } = await sb.from("products").select(LIST + ",description_ar,description_en").eq("id", id).eq("is_active", true).maybeSingle();
   if (!p) return layout(h("div", { class: "wrap section empty" }, h("h1", {}, t("err_404")), h("a", { class: "btn red", href: "#/catalog" }, t("catalog"))));
   document.title = pname(p) + " | " + (setting("store_name") || "");
   rememberViewed(p.id);
-  const { data: rel } = await sb.from("products").select("id").eq("is_active", true).eq("in_stock", true).eq("authenticity", p.authenticity).neq("id", p.id).limit(6);
+  const { data: rel } = await sb.from("products").select("id").eq("is_active", true).eq("authenticity", p.authenticity).neq("id", p.id).limit(6);
   const relBox = await productsTable("related", (rel || []).map((r) => r.id), p.id);
   const qs_ = stepper(20), qty = qs_.input;
   const main = h("img", { id: "main-image", src: p.images?.[0] || "", alt: pname(p), hidden: !p.images?.length });
@@ -210,7 +219,7 @@ export async function product(id) {
       h("div", {}, h("div", { class: "gallery-main" }, main, !p.images?.length && h("span", { class: "icon" }, "⚙")),
         p.images?.length > 1 && h("div", { class: "thumbs" }, p.images.map((u) => h("button", { type: "button", onclick: () => (main.src = u) }, h("img", { src: u, alt: "" }))))),
       h("div", { class: "buy" }, badges(p), h("h1", {}, pname(p)), priceEl(p, true),
-        pricesPublished() ? h("div", { class: "inline" }, qs_.el, h("button", { class: "btn red", type: "button", onclick: () => { cart.add(p.id, Math.max(1, Math.min(parseInt(qty.value, 10) || 1, 20))); go("#/cart"); } }, t("add_cart"))) : addButton(p),
+        p.in_stock === false ? h("div", { class: "oos-box" }, h("p", {}, h("strong", {}, t("avail_out")), " — ", t("unavailable_now")), h("button", { class: "btn red", type: "button", disabled: true }, t("add_cart"))) : pricesPublished() ? h("div", { class: "inline" }, qs_.el, h("button", { class: "btn red", type: "button", onclick: () => { cart.add(p.id, Math.max(1, Math.min(parseInt(qty.value, 10) || 1, 20))); go("#/cart"); } }, t("add_cart"))) : addButton(p),
         wa && h("p", {}, h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp"))),
         h("p", { class: "note" }, t("fitment_note")),
         h("dl", { class: "specs" }, specs.map(([k, v]) => [h("dt", {}, t(k)), h("dd", {}, h("bdi", {}, v))])),

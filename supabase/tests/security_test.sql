@@ -19,7 +19,7 @@ insert into products (sku, category_id, manufacturer, name_ar, name_en, price, s
 
 -- ===== anonymous visitor
 set role anon;
-select assert_true((select count(*) from products) = 1);           -- only the active, in-stock product
+select assert_true((select count(*) from products) = 2);           -- visible products only (A1, A2); the hidden one (A3) never shows; quantity does not matter
 select expect_error($$ select * from orders $$, 'permission denied');
 select expect_error($$ select * from order_items $$, 'permission denied');
 select expect_error($$ select * from inquiries $$, 'permission denied');
@@ -38,12 +38,12 @@ select expect_error($$ select * from rate_limit $$, 'permission denied');
 select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"Nasr City","address":"1 Test Street","items":[{"product_id":1,"qty":2,"price":0.01}]}') ->> 'number' as order_number \gset
 select assert_true((select total from (select (track_order(:'order_number','01012345678') ->> 'total')::numeric total) t) = 200);
 select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":1,"qty":4}]}') $$, 'out_of_stock');   -- only 3 in stock
-select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":2,"qty":1}]}') $$, 'out_of_stock');   -- stock never counted
+select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":3,"qty":1}]}') $$, 'out_of_stock');   -- stock never counted
 select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":3,"qty":1}]}') $$, 'out_of_stock');   -- inactive
 select expect_error($$ select place_order('{"full_name":"Ahmed Ali","phone":"01012345678","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":1,"qty":-5}]}') $$, 'bad_quantity');
 select expect_error($$ select place_order('{"full_name":"A B","phone":"123","governorate_code":"CAI","city":"c","address":"addr1","items":[{"product_id":1,"qty":1}]}') $$, 'phone');
 select assert_true(track_order(:'order_number', '01099999999') is null);   -- wrong phone sees nothing
-select assert_true((select count(*) from products) = 1);  -- still listed (stock is taken when staff confirm, not when ordered)
+select assert_true((select count(*) from products) = 2);  -- still listed (stock is taken when staff confirm, not when ordered)
 select submit_inquiry('{"kind":"vin","phone":"01012345678","message":"Need part for my car","vin":"KMH1234"}');
 select expect_error($$ select submit_inquiry('{"kind":"admin","phone":"01012345678","message":"hello there"}') $$, 'bad_kind');
 -- rate limit: 5 inquiries per hour per phone

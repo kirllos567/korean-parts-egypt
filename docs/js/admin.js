@@ -60,25 +60,38 @@ export const guard = (fn) => async (...args) => {
 };
 
 // ---------------------------------------------------------------- products
+// One-click switch for a product: visibility (is_active) or availability (in_stock). Saves at once; nothing is deleted.
+const flip = (p, field, onKey, offKey) => {
+  const btn = h("button", { type: "button", class: "btn small-btn " + (p[field] ? "" : "ghost") }, t(p[field] ? onKey : offKey));
+  btn.onclick = async () => {
+    btn.disabled = true;
+    const { error } = await sb.from("products").update({ [field]: !p[field] }).eq("id", p.id);
+    btn.disabled = false;
+    if (error) return flash(errText(error), "error");
+    p[field] = !p[field]; btn.textContent = t(p[field] ? onKey : offKey); btn.className = "btn small-btn " + (p[field] ? "" : "ghost");
+  };
+  return btn;
+};
 export const products = guard(async (params) => {
   const q = (params.get("q") || "").trim().replace(/[,()%*\\"'`;]/g, ""), stock = params.get("stock") || "", cat = params.get("category") || "";
   const cats = (await sb.from("categories").select("*").order("sort")).data;
-  let query = sb.from("products").select("id,sku,name_ar,name_en,price,stock,is_active,category_id,needs_review", { count: "exact" }).order("id", { ascending: false }).limit(100);
+  let query = sb.from("products").select("id,sku,name_ar,name_en,manufacturer,price,stock,is_active,in_stock,category_id,needs_review", { count: "exact" }).order("id", { ascending: false }).limit(100);
   if (q) query = query.or(`name_ar.ilike.%${q}%,name_en.ilike.%${q}%,sku.ilike.%${q}%,oem_norm.ilike.%${q.replace(/[^A-Za-z0-9]/g, "").toUpperCase() || "~"}%`);
-  if (stock === "low") query = query.gte("stock", 1).lte("stock", lowLimit()); else if (stock === "none") query = query.is("stock", null); else if (stock === "hidden") query = query.eq("is_active", false);
+  if (stock === "low") query = query.gte("stock", 1).lte("stock", lowLimit()); else if (stock === "none") query = query.is("stock", null); else if (stock === "hidden") query = query.eq("is_active", false); else if (stock === "out") query = query.eq("in_stock", false);
   if (cat) query = query.eq("category_id", Number(cat));
   const { data, count } = await query;
   const filt = h("form", { class: "filters", onsubmit: (e) => { e.preventDefault(); const f = e.target; go("#/admin/products" + qs({ q: f.q.value, stock: f.stock.value, category: f.category.value })); } },
-    field(t("search"), h("input", { name: "q", value: q })), field(t("availability"), h("select", { name: "stock" }, [["", t("all_categories")], ["low", a("lowc")], ["none", a("unc")], ["hidden", t("hidden")]].map(([v, l]) => h("option", { value: v, selected: v === stock }, l)))),
+    field(t("search"), h("input", { name: "q", value: q })), field(t("availability"), h("select", { name: "stock" }, [["", t("all_categories")], ["low", a("lowc")], ["none", a("unc")], ["hidden", t("hidden")], ["out", t("avail_out")]].map(([v, l]) => h("option", { value: v, selected: v === stock }, l)))),
     field(t("category"), h("select", { name: "category" }, h("option", { value: "" }, t("all_categories")), cats.map((c) => h("option", { value: c.id, selected: String(c.id) === cat }, pick(c, "name"))))), h("button", { class: "btn" }, t("apply")));
   return shell("products", h("div", { class: "head" }, h("h1", {}, a("products") + ` (${count})`), h("a", { class: "btn red", href: "#/admin/product/new" }, a("newp"))), filt,
-    table([a("sku"), t("name_ar"), t("price"), t("stock"), t("status"), ""], data.map((p) => h("tr", {}, h("td", {}, h("bdi", { dir: "ltr" }, p.sku)), h("td", {}, p.name_ar, p.needs_review && h("span", { class: "tag sample" }, a("needs_review"))), h("td", {}, money(p.price)), h("td", {}, p.stock ?? "—"), h("td", {}, p.is_active ? t("active") : t("hidden")), h("td", {}, h("a", { href: "#/admin/product/" + p.id }, a("edit")))))));
+    table([a("sku"), t("name_ar"), t("brand_col"), t("category"), t("price"), t("stock"), t("visibility"), t("avail_label"), ""], data.map((p) => h("tr", {}, h("td", {}, h("bdi", { dir: "ltr" }, p.sku)), h("td", {}, p.name_ar, p.needs_review && h("span", { class: "tag sample" }, a("needs_review"))), h("td", {}, p.manufacturer || "—"), h("td", {}, pick(cats.find((c) => c.id === p.category_id) || {}, "name") || "—"), h("td", {}, money(p.price)), h("td", {}, p.stock ?? "—"),
+      h("td", {}, flip(p, "is_active", "vis_on", "vis_off")), h("td", {}, flip(p, "in_stock", "avail_in", "avail_out")), h("td", {}, h("a", { href: "#/admin/product/" + p.id }, a("edit")))))));
 });
 
 export const productForm = guard(async (id) => {
   const cats = (await sb.from("categories").select("*").order("sort")).data;
   const isNew = id === "new";
-  const p = isNew ? { sku: "", name_ar: "", name_en: "", price: "", sale_price: null, stock: null, category_id: cats[0]?.id, manufacturer: "", oem_number: "", condition: "unverified", authenticity: "unverified", description_ar: "", description_en: "", images: [], is_active: true, is_featured: false } : (await sb.from("products").select("*").eq("id", id).single()).data;
+  const p = isNew ? { sku: "", name_ar: "", name_en: "", price: "", sale_price: null, stock: null, in_stock: true, category_id: cats[0]?.id, manufacturer: "", oem_number: "", condition: "unverified", authenticity: "unverified", description_ar: "", description_en: "", images: [], is_active: true, is_featured: false } : (await sb.from("products").select("*").eq("id", id).single()).data;
   let images = [...p.images];
   const imgBox = h("div", { class: "image-admin" });
   const drawImgs = () => imgBox.replaceChildren(...images.map((u, i) => h("div", {}, h("img", { src: u, alt: "", width: 90 }), h("button", { type: "button", class: "btn ghost small-btn", onclick: () => { images.splice(i, 1); drawImgs(); } }, t("remove")), i > 0 && h("button", { type: "button", class: "btn ghost small-btn", onclick: () => { images.unshift(images.splice(i, 1)[0]); drawImgs(); } }, t("make_main")))));
@@ -98,7 +111,7 @@ export const productForm = guard(async (id) => {
   const form = h("form", { class: "form panel", onsubmit: async (e) => {
     e.preventDefault(); const f = e.target, n = (v) => (v === "" ? null : Number(v));
     const row = { sku: f.sku.value.trim(), name_ar: f.name_ar.value.trim(), name_en: f.name_en.value.trim(), manufacturer: f.manufacturer.value.trim(), oem_number: f.oem_number.value.trim() || null, category_id: Number(f.category_id.value),
-      price: Number(f.price.value), sale_price: n(f.sale_price.value), condition: f.condition.value, authenticity: f.authenticity.value, description_ar: f.description_ar.value, description_en: f.description_en.value, is_active: f.is_active.checked, is_featured: f.is_featured.checked, images, needs_review: false };
+      price: Number(f.price.value), sale_price: n(f.sale_price.value), condition: f.condition.value, authenticity: f.authenticity.value, description_ar: f.description_ar.value, description_en: f.description_en.value, is_active: f.is_active.checked, in_stock: f.in_stock.checked, is_featured: f.is_featured.checked, images, needs_review: false };
     const res = isNew ? await sb.from("products").insert(row).select("id").single() : await sb.from("products").update(row).eq("id", id).select("id").single();
     if (res.error) return flash(res.error.message.includes("duplicate") ? "SKU already exists." : errText(res.error), "error");
     const stockVal = f.stock.value;
@@ -110,7 +123,7 @@ export const productForm = guard(async (id) => {
     field(t("price"), I("price", "number", { required: true, min: 0, step: "0.01" })), field(t("sale_price"), I("sale_price", "number", { min: 0, step: "0.01" })), field(a("set_stock"), I("stock", "number", { min: 0, step: 1 })),
     field(t("condition"), sel("condition", ["unverified", "new", "used", "refurbished"])), field(t("authenticity"), sel("authenticity", ["unverified", "genuine_oem", "aftermarket"])),
     field(t("desc_ar"), h("textarea", { name: "description_ar", rows: 4, maxLength: 4000 }, p.description_ar)), field(t("desc_en"), h("textarea", { name: "description_en", rows: 4, maxLength: 4000 }, p.description_en)),
-    h("label", { class: "check" }, h("input", { type: "checkbox", name: "is_active", checked: p.is_active }), " " + t("active")), h("label", { class: "check" }, h("input", { type: "checkbox", name: "is_featured", checked: p.is_featured }), " " + t("featured")),
+    h("label", { class: "check" }, h("input", { type: "checkbox", name: "is_active", checked: p.is_active }), " " + t("vis_on")), h("label", { class: "check" }, h("input", { type: "checkbox", name: "in_stock", checked: p.in_stock !== false }), " " + t("avail_in")), h("label", { class: "check" }, h("input", { type: "checkbox", name: "is_featured", checked: p.is_featured }), " " + t("featured")),
     h("fieldset", {}, h("legend", {}, t("images")), imgBox, field(a("img_upload"), up)), h("button", { class: "btn red" }, t("save")),
     !isNew && h("button", { type: "button", class: "btn ghost", onclick: async () => { if (!confirm(t("confirm_delete"))) return; const { error } = await sb.from("products").delete().eq("id", id); if (error) return flash(errText(error), "error"); go("#/admin/products"); } }, t("delete")));
   return shell("products", h("h1", {}, isNew ? a("newp") : p.name_ar), form);

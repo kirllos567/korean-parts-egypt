@@ -132,7 +132,7 @@ select set_order_status(:oid4a, 'confirmed', 'ok');
 select expect_error(format($$ select set_order_status(%s, 'confirmed') $$, :oid4b), 'insufficient_stock:B4');
 select assert_true((select stock from products where id = :b4) = 0 and (select status from orders where id = :oid4b) = 'pending' and not (select stock_deducted from orders where id = :oid4b));
 reset role;
-set request.jwt.claim.sub = ''; set role anon; select assert_true((select count(*) from products where sku = 'B4') = 0); reset role;   -- zero stock: hidden from customers
+set request.jwt.claim.sub = ''; set role anon; select assert_true((select count(*) from products where sku = 'B4') = 1); reset role;   -- zero quantity no longer hides a product (visibility is manual)
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select set_stock(:b4, 5, 'restock');
 reset role;
