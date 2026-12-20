@@ -221,7 +221,6 @@ export async function product(id) {
       h("div", { class: "buy" }, badges(p), h("h1", {}, pname(p)), priceEl(p, true),
         p.in_stock === false ? h("div", { class: "oos-box" }, h("p", {}, h("strong", {}, t("avail_out")), " — ", t("unavailable_now")), h("button", { class: "btn red", type: "button", disabled: true }, t("add_cart"))) : pricesPublished() ? h("div", { class: "inline" }, qs_.el, h("button", { class: "btn red", type: "button", onclick: () => { cart.add(p.id, Math.max(1, Math.min(parseInt(qty.value, 10) || 1, 20))); go("#/cart"); } }, t("add_cart"))) : addButton(p),
         wa && h("p", {}, h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp"))),
-        h("p", { class: "note" }, t("fitment_note")),
         h("dl", { class: "specs" }, specs.map(([k, v]) => [h("dt", {}, t(k)), h("dd", {}, h("bdi", {}, v))])),
         (lang === "ar" ? p.description_ar : p.description_en || p.description_ar) && h("div", { class: "prose" }, h("h2", {}, t("description")), renderBody(lang === "ar" ? p.description_ar : p.description_en || p.description_ar))))),
     relBox);
