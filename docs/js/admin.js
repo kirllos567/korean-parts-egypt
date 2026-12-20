@@ -65,7 +65,7 @@ export const products = guard(async (params) => {
   const cats = (await sb.from("categories").select("*").order("sort")).data;
   let query = sb.from("products").select("id,sku,name_ar,name_en,price,stock,is_active,category_id,needs_review", { count: "exact" }).order("id", { ascending: false }).limit(100);
   if (q) query = query.or(`name_ar.ilike.%${q}%,name_en.ilike.%${q}%,sku.ilike.%${q}%,oem_norm.ilike.%${q.replace(/[^A-Za-z0-9]/g, "").toUpperCase() || "~"}%`);
-  if (stock === "low") query = query.lte("stock", 2); else if (stock === "none") query = query.is("stock", null); else if (stock === "hidden") query = query.eq("is_active", false);
+  if (stock === "low") query = query.gte("stock", 1).lte("stock", lowLimit()); else if (stock === "none") query = query.is("stock", null); else if (stock === "hidden") query = query.eq("is_active", false);
   if (cat) query = query.eq("category_id", Number(cat));
   const { data, count } = await query;
   const filt = h("form", { class: "filters", onsubmit: (e) => { e.preventDefault(); const f = e.target; go("#/admin/products" + qs({ q: f.q.value, stock: f.stock.value, category: f.category.value })); } },
@@ -191,9 +191,10 @@ export const pagesAdmin = guard(async () => {
 });
 
 // ---------------------------------------------------------------- settings (owner only)
+export const lowLimit = () => Math.max(1, parseInt(settings.low_stock_threshold, 10) || 2);
 export const settingsPage = guard(async () => {
   if (me.role !== "owner") return shell("settings", h("p", { class: "flash error" }, a("staff_only")));
-  const keys = ["store_name_ar", "store_name_en", "announcement_ar", "announcement_en", "whatsapp_number", "phone", "email", "address_ar", "address_en", "hero_title_ar", "hero_title_en", "hero_text_ar", "hero_text_en", "default_shipping_fee", "max_order_qty"];
+  const keys = ["store_name_ar", "store_name_en", "announcement_ar", "announcement_en", "whatsapp_number", "phone", "email", "address_ar", "address_en", "hero_title_ar", "hero_title_en", "hero_text_ar", "hero_text_en", "default_shipping_fee", "max_order_qty", "low_stock_threshold"];
   const { data: s } = await sb.from("settings").select("*"); const cur = Object.fromEntries(s.map((r) => [r.key, r.value]));
   const inputs = Object.fromEntries(keys.map((k) => [k, h("input", { value: cur[k] ?? "", maxLength: 500 })]));
   const form = h("form", { class: "form panel", onsubmit: async (e) => { e.preventDefault(); const { error } = await sb.from("settings").upsert(keys.map((k) => ({ key: k, value: inputs[k].value }))); flash(error ? errText(error) : a("saved"), error ? "error" : "ok"); } },

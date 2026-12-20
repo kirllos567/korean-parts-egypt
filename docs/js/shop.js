@@ -146,7 +146,8 @@ export async function home() {
   const wa = waLink(t("wa_generic"));
   const cta = h("section", { class: "wrap section" }, h("div", { class: "cta" }, h("div", {}, h("h2", {}, t("wa_title")), h("p", {}, t("wa_text"))),
     wa ? h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp")) : h("a", { class: "btn red", href: "#/contact" }, t("contact"))));
-  return layout(hero, secs, ship, cta);
+  const recent = await productsTable("recent_title", recentIds());
+  return layout(hero, secs, recent, ship, cta);
 }
 
 // ---------------------------------------------------------------- catalog / OEM search
@@ -181,14 +182,28 @@ export async function catalog(params, oemMode) {
 }
 
 // ---------------------------------------------------------------- product page
+// Recently viewed: only product ids are kept in this browser (no account needed).
+const RECENT_KEY = "recent";
+const recentIds = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").filter(Number.isInteger).slice(0, 8); } catch { return []; } };
+const rememberViewed = (id) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recentIds().filter((x) => x !== id)].slice(0, 8))); } catch { /* storage blocked: skip */ } };
+async function productsTable(titleKey, ids, exclude) {
+  if (!ids.length) return null;
+  const { data } = await sb.from("products").select(LIST).in("id", ids).eq("is_active", true).eq("in_stock", true);
+  const by = Object.fromEntries((data || []).map((p) => [p.id, p]));
+  const items = ids.map((i) => by[i]).filter((p) => p && p.id !== exclude);
+  return items.length ? h("section", { class: "wrap section" }, h("h2", {}, t(titleKey)), table(items)) : null;
+}
 export async function product(id) {
   const { data: p } = await sb.from("products").select(LIST + ",description_ar,description_en").eq("id", id).eq("is_active", true).eq("in_stock", true).maybeSingle();
   if (!p) return layout(h("div", { class: "wrap section empty" }, h("h1", {}, t("err_404")), h("a", { class: "btn red", href: "#/catalog" }, t("catalog"))));
   document.title = pname(p) + " | " + (setting("store_name") || "");
+  rememberViewed(p.id);
+  const { data: rel } = await sb.from("products").select("id").eq("is_active", true).eq("in_stock", true).eq("authenticity", p.authenticity).neq("id", p.id).limit(6);
+  const relBox = await productsTable("related", (rel || []).map((r) => r.id), p.id);
   const qs_ = stepper(20), qty = qs_.input;
   const main = h("img", { id: "main-image", src: p.images?.[0] || "", alt: pname(p), hidden: !p.images?.length });
-  const specs = [["sku", p.sku], ["manufacturer", p.manufacturer], ["authenticity", p.authenticity !== "unverified" && t(p.authenticity)], ["condition", p.condition !== "unverified" && t(p.condition)]].filter(([, v]) => v);
-  const wa = waLink(t("wa_product") + " " + pname(p) + " (" + p.sku + ")");
+  const specs = [["manufacturer", p.manufacturer], ["authenticity", p.authenticity !== "unverified" && t(p.authenticity)], ["condition", p.condition !== "unverified" && t(p.condition)]].filter(([, v]) => v);
+  const wa = waLink(t("wa_product") + " " + pname(p));
   return layout(h("section", { class: "wrap section" },
     h("p", { class: "crumbs" }, h("a", { href: "#/catalog" }, t("catalog")), " / ", pname(p)),
     h("div", { class: "pdp" },
@@ -199,7 +214,8 @@ export async function product(id) {
         wa && h("p", {}, h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp"))),
         h("p", { class: "note" }, t("fitment_note")),
         h("dl", { class: "specs" }, specs.map(([k, v]) => [h("dt", {}, t(k)), h("dd", {}, h("bdi", {}, v))])),
-        (lang === "ar" ? p.description_ar : p.description_en || p.description_ar) && h("div", { class: "prose" }, h("h2", {}, t("description")), renderBody(lang === "ar" ? p.description_ar : p.description_en || p.description_ar))))));
+        (lang === "ar" ? p.description_ar : p.description_en || p.description_ar) && h("div", { class: "prose" }, h("h2", {}, t("description")), renderBody(lang === "ar" ? p.description_ar : p.description_en || p.description_ar))))),
+    relBox);
 }
 
 // ---------------------------------------------------------------- cart + checkout
@@ -236,8 +252,7 @@ export async function cartPage() {
   return layout(h("section", { class: "wrap section" }, h("h1", {}, t("cart")),
     h("div", { class: "split" }, h("div", {}, lines.map((l) => h("div", { class: "panel row line" },
       l.p.images?.[0] && h("img", { class: "line-img", src: l.p.images[0], alt: "", width: 64, height: 64 }),
-      h("div", {}, h("p", {}, h("a", { href: "#/p/" + l.p.id }, pname(l.p))), h("p", { class: "muted small" }, t("sku") + " ", h("bdi", { dir: "ltr" }, l.p.sku)),
-        h("p", { class: "price" }, money(unitPrice(l.p)), " × ", l.qty, " = ", h("strong", {}, money(unitPrice(l.p) * l.qty))),
+      h("div", {}, h("p", {}, h("a", { href: "#/p/" + l.p.id }, pname(l.p))), h("p", { class: "price" }, money(unitPrice(l.p)), " × ", l.qty, " = ", h("strong", {}, money(unitPrice(l.p) * l.qty))),
         !l.ok && h("p", { class: "flash error" }, t("qty_unavailable"))),
       h("div", { class: "qty-ctl" },
         h("button", { class: "btn ghost small-btn", type: "button", "aria-label": "-", onclick: () => setQty(l, l.qty - 1), disabled: l.qty <= 1 }, "−"),

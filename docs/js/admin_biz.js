@@ -1,7 +1,7 @@
 // Business screens for staff: dashboard, orders, payments, customers, reports, invoices, audit log.
 // Security note: every query and function below is enforced by Postgres (RLS + staff checks). Hiding a button here is only convenience.
 import { sb, h, t, lang, pick, pname, settings, errText, flash, ymd } from "./lib.js";
-import { shell, guard, table, field, go, qs, a, STATUSES, isOwner } from "./admin.js";
+import { shell, guard, table, field, go, qs, a, STATUSES, isOwner, lowLimit } from "./admin.js";
 
 let route = () => {};
 export const setRoute = (fn) => (route = fn);
@@ -80,7 +80,7 @@ const exportBtn = (label, fn) => h("button", { class: "btn ghost small-btn", typ
 // ---------------------------------------------------------------- dashboard
 export const dashboard = guard(async (params) => {
   const r = range(params);
-  const [{ data: d, error }, inq] = await Promise.all([sb.rpc("dashboard_stats", { p_from: r.from, p_to: r.to }), sb.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "new")]);
+  const [{ data: d, error }, inq, low] = await Promise.all([sb.rpc("dashboard_stats", { p_from: r.from, p_to: r.to }), sb.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "new"), sb.from("products").select("id", { count: "exact", head: true }).eq("is_active", true).gte("stock", 1).lte("stock", lowLimit())]);
   if (error) throw error;
   const box = (n, label, href, money) => h("div", {}, h("strong", {}, money ? EGP(n) : num(n).toLocaleString("en-US")), h("small", {}, href ? h("a", { href }, label) : label));
   const os = d.orders_by_status || {}, pubs = settings.prices_published === "1";
@@ -89,7 +89,7 @@ export const dashboard = guard(async (params) => {
       box(d.outstanding_balances, z("outstanding"), "#/admin/reports?kind=outstanding_by_customer", true), box(d.unpaid_value, z("unpaid_v"), "#/admin/orders?pay=unpaid", true),
       box(d.partial_value, z("partial_v"), "#/admin/orders?pay=partially_paid", true), box(d.partial_remaining, z("partial_rem"), "#/admin/orders?pay=partially_paid", true)),
     h("h2", {}, z("ord")), h("div", { class: "stats" }, box(d.orders_total, z("total_orders"), "#/admin/orders"), ...["pending", "confirmed", "processing", "ready_for_delivery", "shipped", "delivered", "cancelled", "returned"].map((s) => box(os[s] || 0, t(s), "#/admin/orders?status=" + s))),
-    h("h2", {}, z("inv")), h("div", { class: "stats" }, box(d.active_products, z("active_p"), "#/admin/products"), box(d.low_stock, z("low"), "#/admin/products?stock=low"), box(d.out_of_stock, z("out"), "#/admin/products"), box(d.stock_not_counted, z("notcounted"), "#/admin/count")),
+    h("h2", {}, z("inv")), h("div", { class: "stats" }, box(d.active_products, z("active_p"), "#/admin/products"), box(low.count ?? 0, z("low") + " ≤ " + lowLimit(), "#/admin/products?stock=low"), box(d.out_of_stock, z("out"), "#/admin/products"), box(d.stock_not_counted, z("notcounted"), "#/admin/count")),
     h("h3", {}, z("best")), d.best_sellers.length ? table(["SKU", t("name_ar"), z("qty"), z("revenue")], d.best_sellers.map((b) => h("tr", {}, h("td", {}, bdi(b.sku)), h("td", {}, lang === "ar" ? b.name_ar : b.name_en || b.name_ar), h("td", {}, b.qty), h("td", {}, EGP(b.revenue))))) : h("p", { class: "muted" }, z("none")),
     h("h2", {}, z("cus")), h("div", { class: "stats" }, box(d.customers_total, z("tot_c"), "#/admin/customers"), box(d.customers_new, z("new_c"), "#/admin/customers"), box(d.customers_returning, z("ret_c"), "#/admin/customers"), box(d.customers_with_balance, z("bal_c"), "#/admin/customers?sort=outstanding")),
     h("div", { class: "stats" }, box(inq.count ?? 0, a("newi"), "#/admin/inquiries")),
