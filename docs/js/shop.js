@@ -83,7 +83,7 @@ async function categoryBar(selected = "", allOn = false) {
   const chip = (href, label, on) => h("a", { class: "catchip" + (on ? " on" : ""), href, "aria-current": on ? "true" : false }, label);
   return h("nav", { class: "catstrip", "aria-label": t("categories") }, h("div", { class: "wrap catstrip-row" },
     chip("#/catalog" + qs({ all: "1" }), t("all_products"), allOn && !selected),
-    cats.map((c) => chip("#/catalog" + qs({ category: c.slug }), pick(c, "name"), selected === c.slug))));
+    cats.filter((c) => c.slug !== "uncategorized").map((c) => chip("#/catalog" + qs({ category: c.slug }), pick(c, "name"), selected === c.slug))));   // the "not yet sorted" holding category is never shown as a chip
 }
 async function categories() { return (await sb.from("categories").select("*").eq("is_active", true).order("sort")).data || []; }
 
