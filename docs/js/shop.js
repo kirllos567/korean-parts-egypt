@@ -16,7 +16,7 @@ window.addEventListener("hashchange", () => {
 });
 function goBack() { if (trail.length > 1) { trail.pop(); location.hash = trail[trail.length - 1]; } else go("#/"); }
 export function layout(...main) {
-  const store = setting("store_name") || "Abanobco Auto Parts";
+  const store = setting("store_name") || "Abanobco Parts";
   document.title = store;
   const nav = [["#/catalog", t("catalog")], ["#/oem", t("oem_search")], ["#/request", t("ask_part")], ["#/wholesale", t("wholesale")], ["#/contact", t("contact")]];
   const here = location.hash.split("?")[0];

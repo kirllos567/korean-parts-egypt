@@ -51,7 +51,7 @@ INSERT INTO governorates(code,name_en,name_ar) VALUES('SSN','South Sinai','جن�
 INSERT INTO settings(key,value) VALUES('store_name_ar','كوريان بارتس إيجيبت');
 INSERT INTO settings(key,value) VALUES('store_name_en','KOREAN PARTS EGYPT');
 INSERT INTO settings(key,value) VALUES('announcement_ar','أبانوبكو لقطع غيار السيارات — بيع بالجملة للتجار والورش فقط');
-INSERT INTO settings(key,value) VALUES('announcement_en','Abanobco Auto Parts: wholesale only, for traders and workshops');
+INSERT INTO settings(key,value) VALUES('announcement_en','Abanobco Parts: wholesale only, for traders and workshops');
 INSERT INTO settings(key,value) VALUES('whatsapp_number','');
 INSERT INTO settings(key,value) VALUES('phone','');
 INSERT INTO settings(key,value) VALUES('email','');
