@@ -230,7 +230,7 @@ function renderCarStrip() {
         for (let copy = 0; copy < 2; copy++) {
             const part = document.createElement("span"); part.className = "ticker-part";
             if (copy) part.setAttribute("aria-hidden", "true");
-            names.forEach((n) => { const b = document.createElement("bdi"); b.textContent = n; part.append(b); });
+            names.forEach((n) => { const b = document.createElement("span"); b.className = "tick-item"; b.textContent = n; part.append(b); });
             track.append(part);
         }
         track.style.setProperty("--ticker-secs", Math.max(20, names.length * 2.2) + "s");
