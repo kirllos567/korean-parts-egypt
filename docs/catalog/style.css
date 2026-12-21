@@ -504,3 +504,6 @@ html[dir="rtl"] .logo-text small { letter-spacing: 0; }
 .add-ctl.sold-out { opacity: .45; }
 #orderBox:not([hidden]) { padding-top: 8px; }
 .form-status.success { color: #0a6b2d; background: #e8f7ee; border: 1px solid #a8dcb9; border-radius: var(--radius-sm); padding: 10px 12px; font-weight: 600; }
+
+.logo-text small { max-width: 460px; font-size: 11.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 1000px) { .logo-text small { max-width: 300px; } }

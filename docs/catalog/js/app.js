@@ -220,6 +220,15 @@ function buildRow(p) {
 function renderCarStrip() {
     const box = $("makerStrip");
     box.replaceChildren();
+    // Header line under the brand name: only the cars that are actually listed.
+    const tag = document.querySelector(".logo-text small");
+    if (tag) {
+        tag.replaceChildren(); tag.dir = state.lang === "ar" ? "rtl" : "ltr";
+        carGroups().filter((g) => g.name !== OTHER_CAR).forEach((g, i) => {
+            if (i) tag.append(" · ");
+            const b = document.createElement("bdi"); b.textContent = g.name; tag.append(b);
+        });
+    }
     carGroups().forEach((g) => {
         const label = g.name === OTHER_CAR ? t("car.other") : g.name;
         const item = el("button", "flex-item" + (state.car === g.name ? " on" : ""), label + " (" + formatNumber(g.count) + ")");
