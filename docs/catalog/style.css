@@ -469,7 +469,7 @@ html[dir="rtl"] .logo-text small { letter-spacing: 0; }
 
 /* Car header rows: one band per car, then that car's parts */
 .items-table tbody tr.car-head, .items-table tbody tr.car-head:hover { background: var(--orange-btn); }
-.items-table tr.car-head th { text-align: start; color: #fff; font-size: 18px; font-weight: 800; padding: 12px 14px; border-top: 4px solid var(--navy); }
+.items-table tr.car-head th { background: var(--orange-btn); text-align: start; color: #fff; font-size: 18px; font-weight: 800; padding: 12px 14px; border-top: 4px solid var(--navy); }
 @media (max-width: 700px) {
     .items-table tbody tr.car-head { padding: 0; border-top: 0; }
     .items-table tr.car-head th { display: block; width: 100%; }
