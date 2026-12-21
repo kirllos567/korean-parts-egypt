@@ -266,6 +266,7 @@ button:hover { background-color: var(--orange-btn-hover); }
     text-align: center;
 }
 .flex-item:hover { background-color: var(--orange-btn-hover); }
+.flex-item.on { background-color: var(--orange-btn-hover); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--orange-btn-hover); }
 
 /* ---------- filters ---------- */
 

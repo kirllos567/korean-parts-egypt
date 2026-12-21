@@ -13,6 +13,7 @@ const state = {
     lang: "en",
     query: "",
     maker: "all",     // matches product.makerBase
+    car: "all",       // matches carOf(product.name)
     sort: "sheet"
 };
 
@@ -57,6 +58,51 @@ function loadLang() { try { return localStorage.getItem("lang"); } catch (e) { r
 // Search text of each product is built once (name + code + maker).
 const SEARCH_TEXT = new Map(PRODUCTS.map((p) => [p, normalize(p.name + " " + p.code + " " + p.maker)]));
 
+// ---- Cars: which car a part is for is worked out from its name (first car named wins). ----
+const OTHER_CAR = "قطع عامة / موديل مش محدد";
+const CARS = [
+    ["النترا", /النتر|الانتر|elantra|\b(md|ad|hd|cn7)\b/],
+    ["اكسنت", /اكسنت|اكسينت|accent|\b(rb|br)\b/],
+    ["فيرنا", /فيرنا|verna/],
+    ["اتوس", /اتوس|atos/],
+    ["اكسيل", /اكسيل|excel/],
+    ["توسان", /توسان|tucson|\bnx4\b/],
+    ["سوناتا", /سوناتا|sonata|\b(nf|yf)\b/],
+    ["ماتريكس", /ماتريكس|matrix/],
+    ["لانوس", /لانوس|lanos/],
+    ["نوبيرا", /نوبيرا|nubira/],
+    ["سيراتو", /سيراتو|سوراتو|cerato/],
+    ["كارينز", /كارينز|كارنز|carens/],
+    ["جتس", /جتس|جتز|getz/],
+    ["سبورتاج", /سبورتاج|sportag/],
+    ["سول", /(^|[\s\-(])سول($|[\s\-)\d])|\bsoul\b/],
+    ["بيكانتو", /بيكانتو|picanto/],
+    ["I10", /\bi10\b|\bاي10\b/],
+    ["I30", /\bi30\b|\bاي30\b/],
+    ["IX35", /\bix35\b/],
+    ["افيو", /افيو|aveo/],
+    ["اوبترا", /اوبترا|optra/],
+    ["تيفولي", /تيفولي|tivoli/],
+    ["ريو", /(^|[\s\-(])ريو($|[\s\-)\d])|\brio\b/],
+    ["سولاريس", /سولاريس|solaris/],
+    ["كريتا", /كريتا|creta/]
+];
+function carOf(name) {
+    const n = normalize(name);
+    let best = null, at = Infinity;
+    CARS.forEach(([label, re]) => { const m = re.exec(n); if (m && m.index < at) { at = m.index; best = label; } });
+    return best || OTHER_CAR;
+}
+const CAR_OF = new Map(PRODUCTS.map((p) => [p, carOf(p.name)]));
+
+function carGroups() {
+    const counts = new Map();
+    PRODUCTS.forEach((p) => counts.set(CAR_OF.get(p), (counts.get(CAR_OF.get(p)) || 0) + 1));
+    return [...counts.entries()]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => (a.name === OTHER_CAR) - (b.name === OTHER_CAR) || b.count - a.count || a.name.localeCompare(b.name, "ar"));
+}
+
 function makerGroups() {
     const counts = new Map();
     PRODUCTS.forEach((p) => counts.set(p.makerBase, (counts.get(p.makerBase) || 0) + 1));
@@ -69,6 +115,7 @@ function filteredProducts() {
     const words = normalize(state.query).split(/\s+/).filter(Boolean);
     const list = PRODUCTS.filter((p) =>
         (state.maker === "all" || p.makerBase === state.maker) &&
+        (state.car === "all" || CAR_OF.get(p) === state.car) &&
         words.every((w) => SEARCH_TEXT.get(p).includes(w))
     );
     if (state.sort === "priceAsc") list.sort((a, b) => a.price - b.price || a.sourceRow - b.sourceRow);
@@ -78,7 +125,7 @@ function filteredProducts() {
 }
 
 function filtersActive() {
-    return state.query.trim() !== "" || state.maker !== "all";
+    return state.query.trim() !== "" || state.maker !== "all" || state.car !== "all";
 }
 
 // ---------- 4. Rendering ----------
@@ -124,14 +171,18 @@ function buildRow(p) {
     return tr;
 }
 
-function renderMakerStrip() {
+function renderCarStrip() {
     const box = $("makerStrip");
     box.replaceChildren();
-    makerGroups().slice(0, 6).forEach((g) => {
-        const item = el("button", "flex-item", g.name + " (" + formatNumber(g.count) + ")");
+    carGroups().forEach((g) => {
+        const label = g.name === OTHER_CAR ? t("car.other") : g.name;
+        const item = el("button", "flex-item" + (state.car === g.name ? " on" : ""), label + " (" + formatNumber(g.count) + ")");
         item.type = "button";
+        item.setAttribute("aria-pressed", String(state.car === g.name));
         item.addEventListener("click", () => {
-            state.maker = g.name;
+            state.car = state.car === g.name ? "all" : g.name;   // click again to show everything
+            state.query = "";
+            renderCarStrip();
             renderProducts();
             $("products").scrollIntoView();
         });
@@ -172,6 +223,7 @@ function syncControls() {
 function activeFiltersText() {
     const parts = [];
     if (state.query.trim()) parts.push(t("filters.search").replace("{q}", state.query.trim()));
+    if (state.car !== "all") parts.push(t("filter.car") + ": " + (state.car === OTHER_CAR ? t("car.other") : state.car));
     if (state.maker !== "all") parts.push(t("filter.maker") + ": " + state.maker);
     return parts.join(" · ");
 }
@@ -207,7 +259,7 @@ function applyLanguage() {
 
     $("productsSub").textContent = t("products.sub").replace("{n}", formatNumber(PRODUCTS.length));
 
-    renderMakerStrip();
+    renderCarStrip();
     buildSelects();
     renderProducts();
     renderFormView();
@@ -229,6 +281,8 @@ function runHeroSearch(event) {
     event.preventDefault();
     state.query = $("searchInput").value;
     state.maker = "all";
+    state.car = "all";
+    renderCarStrip();
     renderProducts();
     $("products").scrollIntoView();
 }
@@ -236,6 +290,8 @@ function runHeroSearch(event) {
 function clearFilters() {
     state.query = "";
     state.maker = "all";
+    state.car = "all";
+    renderCarStrip();
     renderProducts();
 }
 

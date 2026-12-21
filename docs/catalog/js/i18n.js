@@ -27,7 +27,9 @@ const I18N = {
     "hero.point2": "VIN-based compatibility check",
     "hero.point3": "Arabic & English support",
 
-    "makers.title": "Main makers in the list",
+    "makers.title": "Shop by car",
+    "car.other": "General parts",
+    "filter.car": "Car",
     "products.title": "Products",
     "products.sub": "{n} items from your Excel price list.",
     "fields.title": "Data fields used from your Excel file",
@@ -107,7 +109,9 @@ const I18N = {
     "hero.point2": "التأكد من التوافق برقم الشاسيه",
     "hero.point3": "دعم بالعربية والإنجليزية",
 
-    "makers.title": "أهم النوعيات في القائمة",
+    "makers.title": "تسوّق حسب العربية",
+    "car.other": "قطع عامة / موديل مش محدد",
+    "filter.car": "العربية",
     "products.title": "المنتجات",
     "products.sub": "{n} صنف من ملف الإكسل الخاص بالأسعار.",
     "fields.title": "الحقول المستخدمة من ملف الإكسل",
