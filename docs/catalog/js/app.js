@@ -1,0 +1,332 @@
+/*
+ * app.js — the "brain" of the page.
+ * It reads PRODUCTS (data.js, generated from your Excel file) and I18N (i18n.js),
+ * builds the product table, and reacts to typing, clicks and language changes.
+ *
+ * SECURITY NOTE: product text is inserted with textContent (never innerHTML),
+ * so even if a name contained <script>, the browser would show it as plain
+ * text and not run it.
+ */
+
+// ---------- 1. State: everything that can change lives here ----------
+const state = {
+    lang: "en",
+    query: "",
+    maker: "all",     // matches product.makerBase
+    sort: "sheet"
+};
+
+// What the contact form is currently showing (kept as KEYS so it can be
+// re-translated when the language changes).
+const formView = { errors: {}, status: null };
+
+// ---------- 2. Small helpers ----------
+const $ = (id) => document.getElementById(id);
+
+function t(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+}
+
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+// "nu-latn" = always show 0-9 digits (also in Arabic).
+function locale() { return state.lang === "ar" ? "ar-EG-u-nu-latn" : "en-US"; }
+function formatNumber(n) { return new Intl.NumberFormat(locale()).format(n); }
+
+// Normalise text for searching: lowercase and unify Arabic letter variants,
+// so "اكسنت" finds "أكسنت" and "طلمبه" finds "طلمبة".
+function normalize(text) {
+    return String(text === null || text === undefined ? "" : text)
+        .toLowerCase()
+        .replace(/[ً-ْـ]/g, "")   // Arabic diacritics + tatweel
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .trim();
+}
+
+function saveLang(lang) { try { localStorage.setItem("lang", lang); } catch (e) { /* ignore */ } }
+function loadLang() { try { return localStorage.getItem("lang"); } catch (e) { return null; } }
+
+// ---------- 3. Data rules ----------
+// Search text of each product is built once (name + code + maker).
+const SEARCH_TEXT = new Map(PRODUCTS.map((p) => [p, normalize(p.name + " " + p.code + " " + p.maker)]));
+
+function makerGroups() {
+    const counts = new Map();
+    PRODUCTS.forEach((p) => counts.set(p.makerBase, (counts.get(p.makerBase) || 0) + 1));
+    return [...counts.entries()]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+function filteredProducts() {
+    const words = normalize(state.query).split(/\s+/).filter(Boolean);
+    const list = PRODUCTS.filter((p) =>
+        (state.maker === "all" || p.makerBase === state.maker) &&
+        words.every((w) => SEARCH_TEXT.get(p).includes(w))
+    );
+    if (state.sort === "priceAsc") list.sort((a, b) => a.price - b.price || a.sourceRow - b.sourceRow);
+    else if (state.sort === "priceDesc") list.sort((a, b) => b.price - a.price || a.sourceRow - b.sourceRow);
+    else if (state.sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "ar") || a.sourceRow - b.sourceRow);
+    return list;   // "sheet" = original Excel order (PRODUCTS is already in that order)
+}
+
+function filtersActive() {
+    return state.query.trim() !== "" || state.maker !== "all";
+}
+
+// ---------- 4. Rendering ----------
+function buildCell(labelKey, className) {
+    const td = document.createElement("td");
+    td.dataset.label = t(labelKey);        // used by the phone layout ("card" view)
+    if (className) td.className = className;
+    return td;
+}
+
+function buildRow(p) {
+    const tr = document.createElement("tr");
+    tr.dataset.row = p.sourceRow;
+
+    const code = buildCell("col.code", "c-code");
+    const codeText = document.createElement("bdi");       // keeps numbers/Latin in correct order inside Arabic pages
+    codeText.textContent = String(p.code);
+    code.appendChild(codeText);
+
+    const maker = buildCell("col.maker", "c-maker");
+    const makerText = document.createElement("bdi");
+    makerText.textContent = p.maker;
+    maker.appendChild(makerText);
+
+    const name = buildCell("col.name", "c-name");
+    name.lang = "ar";                                      // product names are Arabic in both site languages
+    name.dir = "auto";
+    name.textContent = p.name;
+
+    const price = buildCell("col.price", "c-price");
+    const priceText = document.createElement("bdi");
+    priceText.textContent = formatNumber(p.price);
+    price.appendChild(priceText);
+
+    const action = buildCell("col.action", "c-action");
+    const btn = el("button", "row-btn", t("row.ask"));
+    btn.type = "button";
+    btn.setAttribute("aria-label", t("row.ask") + ": " + p.name);
+    btn.addEventListener("click", () => askAbout(p));
+    action.appendChild(btn);
+
+    tr.append(code, maker, name, price, action);
+    return tr;
+}
+
+function renderMakerStrip() {
+    const box = $("makerStrip");
+    box.replaceChildren();
+    makerGroups().slice(0, 6).forEach((g) => {
+        const item = el("button", "flex-item", g.name + " (" + formatNumber(g.count) + ")");
+        item.type = "button";
+        item.addEventListener("click", () => {
+            state.maker = g.name;
+            renderProducts();
+            $("products").scrollIntoView();
+        });
+        box.appendChild(item);
+    });
+}
+
+// Dropdowns are built once per language so keyboard focus is never lost.
+function buildSelects() {
+    const maker = $("makerSelect");
+    maker.replaceChildren();
+    const all = el("option", null, t("filter.makerAll") + " (" + formatNumber(PRODUCTS.length) + ")");
+    all.value = "all";
+    maker.appendChild(all);
+    makerGroups().forEach((g) => {
+        const o = el("option", null, g.name + " (" + formatNumber(g.count) + ")");
+        o.value = g.name;
+        maker.appendChild(o);
+    });
+
+    const sort = $("sortSelect");
+    sort.replaceChildren();
+    [["sheet", "sort.sheet"], ["priceAsc", "sort.priceAsc"], ["priceDesc", "sort.priceDesc"], ["name", "sort.name"]]
+        .forEach(([value, key]) => {
+            const o = el("option", null, t(key));
+            o.value = value;
+            sort.appendChild(o);
+        });
+}
+
+function syncControls() {
+    $("makerSelect").value = state.maker;
+    $("sortSelect").value = state.sort;
+    if ($("searchInput").value !== state.query) $("searchInput").value = state.query;
+    if ($("tableSearch").value !== state.query) $("tableSearch").value = state.query;
+}
+
+function activeFiltersText() {
+    const parts = [];
+    if (state.query.trim()) parts.push(t("filters.search").replace("{q}", state.query.trim()));
+    if (state.maker !== "all") parts.push(t("filter.maker") + ": " + state.maker);
+    return parts.join(" · ");
+}
+
+function renderProducts() {
+    syncControls();
+    const list = filteredProducts();
+    const body = $("itemsBody");
+    const frag = document.createDocumentFragment();
+    list.forEach((p) => frag.appendChild(buildRow(p)));
+    body.replaceChildren(frag);
+
+    $("resultCount").textContent = t("products.count").replace("{n}", formatNumber(list.length));
+    $("activeFilters").textContent = activeFiltersText();
+    $("clearFiltersTop").hidden = !filtersActive();
+    $("emptyState").hidden = list.length > 0;
+    $("itemsTable").hidden = list.length === 0;
+}
+
+// ---------- 5. Language (English <-> Arabic) ----------
+function applyLanguage() {
+    const html = document.documentElement;
+    html.lang = state.lang;
+    html.dir = state.lang === "ar" ? "rtl" : "ltr";
+
+    document.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = t(node.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+    document.querySelectorAll("[data-i18n-aria]").forEach((node) => { node.setAttribute("aria-label", t(node.dataset.i18nAria)); });
+
+    document.title = state.lang === "ar"
+        ? "مورّدك الموثوق لقطع الغيار الكورية"
+        : "Your Trusted Korean Spare Parts Supplier";
+
+    $("productsSub").textContent = t("products.sub").replace("{n}", formatNumber(PRODUCTS.length));
+
+    renderMakerStrip();
+    buildSelects();
+    renderProducts();
+    renderFormView();
+}
+
+// ---------- 6. Actions ----------
+function askAbout(p) {
+    $("fMessage").value = p.name + " (" + p.maker + ", " + p.code + ")";
+    $("contact").scrollIntoView();
+    $("fName").focus({ preventScroll: true });
+}
+
+function setQuery(value) {
+    state.query = value;
+    renderProducts();
+}
+
+function runHeroSearch(event) {
+    event.preventDefault();
+    state.query = $("searchInput").value;
+    state.maker = "all";
+    renderProducts();
+    $("products").scrollIntoView();
+}
+
+function clearFilters() {
+    state.query = "";
+    state.maker = "all";
+    renderProducts();
+}
+
+// ---------- 7. Contact form ----------
+function validateInquiry() {
+    const errors = {};
+    const name = $("fName").value.trim();
+    const phone = $("fPhone").value.trim();
+    const vin = $("fVin").value.trim().toUpperCase();
+    const message = $("fMessage").value.trim();
+
+    if (name.length < 2) errors.name = "err.name";
+
+    const phoneDigits = phone.replace(/[\s\-().]/g, "");
+    if (!/^\+?\d{8,15}$/.test(phoneDigits)) errors.phone = "err.phone";
+
+    // VIN is optional, but if typed it must be 17 chars from A-Z/0-9 without I, O, Q.
+    if (vin !== "" && !/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) errors.vin = "err.vin";
+
+    if (message.length < 3) errors.message = "err.message";
+    return errors;
+}
+
+const FIELD_IDS = { name: "fName", phone: "fPhone", vin: "fVin", message: "fMessage" };
+const ERROR_IDS = { name: "eName", phone: "ePhone", vin: "eVin", message: "eMessage" };
+
+function renderFormView() {
+    Object.keys(FIELD_IDS).forEach((field) => {
+        const key = formView.errors[field];
+        $(ERROR_IDS[field]).textContent = key ? t(key) : "";
+        if (key) $(FIELD_IDS[field]).setAttribute("aria-invalid", "true");
+        else $(FIELD_IDS[field]).removeAttribute("aria-invalid");
+    });
+    const status = $("formStatus");
+    if (formView.status) {
+        status.className = "form-status full " + formView.status.type;
+        status.textContent = t(formView.status.key);
+    } else {
+        status.className = "form-status full";
+        status.textContent = "";
+    }
+}
+
+function submitInquiry(event) {
+    event.preventDefault();
+    $("fVin").value = $("fVin").value.toUpperCase();
+    formView.errors = validateInquiry();
+    const firstBad = Object.keys(formView.errors)[0];
+
+    if (firstBad) {
+        formView.status = { type: "error", key: "form.fixErrors" };
+        renderFormView();
+        $(FIELD_IDS[firstBad]).focus();
+    } else {
+        // NOTE: nothing is sent anywhere yet. Supabase comes later.
+        formView.status = { type: "notice", key: "form.demo" };
+        renderFormView();
+    }
+}
+
+// ---------- 8. Start ----------
+document.addEventListener("DOMContentLoaded", () => {
+    const saved = loadLang();
+    if (saved === "ar" || saved === "en") state.lang = saved;
+    else state.lang = (navigator.language || "").toLowerCase().startsWith("ar") ? "ar" : "en";
+
+    $("searchForm").addEventListener("submit", runHeroSearch);
+    $("searchInput").addEventListener("input", (e) => setQuery(e.target.value));
+    $("tableSearch").addEventListener("input", (e) => setQuery(e.target.value));
+    $("makerSelect").addEventListener("change", (e) => { state.maker = e.target.value; renderProducts(); });
+    $("sortSelect").addEventListener("change", (e) => { state.sort = e.target.value; renderProducts(); });
+    $("clearFilters").addEventListener("click", clearFilters);
+    $("clearFiltersTop").addEventListener("click", clearFilters);
+    $("contactForm").addEventListener("submit", submitInquiry);
+
+    $("langBtn").addEventListener("click", () => {
+        state.lang = state.lang === "en" ? "ar" : "en";
+        saveLang(state.lang);
+        applyLanguage();
+    });
+
+    const toggle = $("menuToggle");
+    const nav = $("mainNav");
+    const closeMenu = () => { nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); };
+    toggle.addEventListener("click", () => {
+        const open = nav.classList.toggle("open");
+        toggle.setAttribute("aria-expanded", String(open));
+    });
+    nav.addEventListener("click", (e) => { if (e.target.tagName === "A") closeMenu(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".site-header")) closeMenu(); });
+
+    applyLanguage();
+});

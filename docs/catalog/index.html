@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Trusted Korean Spare Parts Supplier</title>
+    <meta name="description" content="Quality spare parts for Korean vehicles: Hyundai, Kia, Genesis and SsangYong.">
+    <!-- Tiny built-in icon (no extra file needed) -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23142b45'/%3E%3Ctext x='32' y='46' font-family='Arial' font-size='38' font-weight='700' text-anchor='middle' fill='%23e87520'%3EK%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <div id="top"></div>
+    <a class="skip-link" href="#main" data-i18n="nav.skip">Skip to main content</a>
+
+    <div class="demo-banner" data-i18n="preview.banner">Preview: the products below are loaded from your Excel price list.</div>
+
+    <!-- ===== NAVIGATION ===== -->
+    <header class="site-header">
+        <div class="container nav">
+            <a class="logo" href="#top">
+                <span class="logo-mark" aria-hidden="true">K</span>
+                <span class="logo-text">
+                    <strong data-i18n="brand.name">Korean Auto Parts</strong>
+                    <small data-i18n="brand.tag">Hyundai · Kia · Genesis · SsangYong</small>
+                </span>
+            </a>
+
+            <nav class="main-nav" id="mainNav" aria-label="Main">
+                <a href="#top" data-i18n="nav.home">Home</a>
+                <a href="#products" data-i18n="nav.products">Products</a>
+                <a href="#contact" data-i18n="nav.contact">Contact</a>
+            </nav>
+
+            <div class="nav-actions">
+                <button class="lang-btn" id="langBtn" type="button" data-i18n="lang.switch">العربية</button>
+                <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="mainNav" data-i18n-aria="menu.toggle" aria-label="Menu">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+
+        <!-- ===== HERO ===== -->
+        <section class="hero">
+            <div class="container">
+                <div class="hero-inner">
+                    <p class="hero-badge" data-i18n="hero.badge">Your trusted Korean spare parts supplier</p>
+                    <h1 data-i18n="hero.title">Genuine spare parts for Korean vehicles</h1>
+                    <p class="hero-sub" data-i18n="hero.sub">We specialize in quality parts for Hyundai, Kia, Genesis and SsangYong.</p>
+
+                    <form class="search-form" id="searchForm" role="search">
+                        <label class="visually-hidden" for="searchInput" data-i18n="search.label">Search items</label>
+                        <input id="searchInput" type="search" autocomplete="off" data-i18n-placeholder="search.placeholder" placeholder="Search: item name, code or maker…">
+                        <button type="submit" data-i18n="search.button">Search</button>
+                    </form>
+
+                    <ul class="hero-points">
+                        <li data-i18n="hero.point1">Korean vehicle specialists</li>
+                        <li data-i18n="hero.point2">VIN-based compatibility check</li>
+                        <li data-i18n="hero.point3">Arabic &amp; English support</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== MAIN MAKERS (your original flexbox lesson, now filled from the Excel "النوعية" column) ===== -->
+        <section class="section container" id="makers">
+            <h2 data-i18n="makers.title">Main makers in the list</h2>
+            <div class="flex-container" id="makerStrip"></div>
+        </section>
+
+        <!-- ===== PRODUCTS (the Excel data) ===== -->
+        <section class="section container" id="products">
+            <h2 data-i18n="products.title">Products</h2>
+            <p class="section-sub" id="productsSub"></p>
+
+            <details class="fields-panel">
+                <summary data-i18n="fields.title">Data fields used from your Excel file</summary>
+                <ul>
+                    <li data-i18n="fields.code"></li>
+                    <li data-i18n="fields.maker"></li>
+                    <li data-i18n="fields.name"></li>
+                    <li data-i18n="fields.price"></li>
+                    <li class="fields-missing" data-i18n="fields.missing"></li>
+                </ul>
+            </details>
+
+            <div class="toolbar">
+                <label class="tool tool-search">
+                    <span data-i18n="filter.search">Search</span>
+                    <input id="tableSearch" type="search" autocomplete="off" data-i18n-placeholder="search.placeholder" placeholder="Search…">
+                </label>
+                <label class="tool">
+                    <span data-i18n="filter.maker">Maker</span>
+                    <select id="makerSelect"></select>
+                </label>
+                <label class="tool">
+                    <span data-i18n="filter.sort">Sort by</span>
+                    <select id="sortSelect"></select>
+                </label>
+            </div>
+
+            <div class="result-row">
+                <p class="result-count" id="resultCount" aria-live="polite"></p>
+                <p class="active-filters" id="activeFilters"></p>
+                <button type="button" class="link-btn" id="clearFiltersTop" data-i18n="products.clear" hidden>Clear filters</button>
+            </div>
+
+            <div class="table-wrap">
+                <table class="items-table" id="itemsTable">
+                    <caption class="visually-hidden" data-i18n="products.title">Products</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" data-i18n="col.code">Code</th>
+                            <th scope="col" data-i18n="col.maker">Maker</th>
+                            <th scope="col" data-i18n="col.name">Item</th>
+                            <th scope="col" data-i18n="col.price">Selling price</th>
+                            <th scope="col"><span class="visually-hidden" data-i18n="col.action">Action</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody"></tbody>
+                </table>
+            </div>
+            <p class="price-note" data-i18n="price.note">Prices are shown exactly as written in the Excel file.</p>
+
+            <div class="empty-state" id="emptyState" hidden>
+                <p data-i18n="products.empty">No items match your search.</p>
+                <button type="button" id="clearFilters" data-i18n="products.clear">Clear filters</button>
+            </div>
+        </section>
+
+        <!-- ===== WHY US ===== -->
+        <section class="section why">
+            <div class="container">
+                <h2 data-i18n="why.title">Why customers choose us</h2>
+                <div class="why-grid">
+                    <article class="why-card">
+                        <h3 data-i18n="why.1.title">Korean vehicle focus</h3>
+                        <p data-i18n="why.1.text">We provide quality spare parts for Korean vehicles.</p>
+                    </article>
+                    <article class="why-card">
+                        <h3 data-i18n="why.2.title">Genuine parts</h3>
+                        <p data-i18n="why.2.text">We specialize in genuine car parts from Korea.</p>
+                    </article>
+                    <article class="why-card">
+                        <h3 data-i18n="why.3.title">Check before you buy</h3>
+                        <p data-i18n="why.3.text">Send us your VIN / chassis number and we will confirm compatibility before you order.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== CONTACT ===== -->
+        <section class="section container" id="contact">
+            <h2 class="contact-heading" data-i18n="contact.title">Contact us</h2>
+            <p class="section-sub contact-sub" data-i18n="contact.sub">Send an inquiry about a part or a VIN / chassis compatibility check.</p>
+
+            <form class="contact-form" id="contactForm" novalidate>
+                <label>
+                    <span data-i18n="form.name">Full name</span>
+                    <input type="text" id="fName" name="name" autocomplete="name" aria-describedby="eName">
+                    <small class="field-error" id="eName"></small>
+                </label>
+                <label>
+                    <span data-i18n="form.phone">Phone number</span>
+                    <input type="tel" id="fPhone" name="phone" autocomplete="tel" inputmode="tel" dir="ltr" aria-describedby="ePhone">
+                    <small class="field-error" id="ePhone"></small>
+                </label>
+                <label class="full">
+                    <span data-i18n="form.vin">VIN / chassis number (optional)</span>
+                    <input type="text" id="fVin" name="vin" maxlength="17" dir="ltr" autocapitalize="characters" autocomplete="off" aria-describedby="eVin">
+                    <small class="field-error" id="eVin"></small>
+                </label>
+                <label class="full">
+                    <span data-i18n="form.message">Which part do you need?</span>
+                    <textarea id="fMessage" name="message" rows="4" aria-describedby="eMessage"></textarea>
+                    <small class="field-error" id="eMessage"></small>
+                </label>
+                <div class="full">
+                    <button type="submit" data-i18n="form.submit">Send an inquiry</button>
+                </div>
+                <p class="form-status full" id="formStatus" role="status"></p>
+            </form>
+            <p class="section-sub contact-sub" data-i18n="contact.note">Contact details will be added here once confirmed.</p>
+        </section>
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div>
+                <strong data-i18n="brand.name">Korean Auto Parts</strong>
+                <p data-i18n="footer.note">Parts compatibility is only confirmed after VIN verification.</p>
+            </div>
+            <p data-i18n="footer.rights">© 2026 Korean Auto Parts. Preview version.</p>
+        </div>
+    </footer>
+
+    <!-- Order matters: data and text first, then the code that uses them. -->
+    <script src="./js/data.js"></script>
+    <script src="./js/i18n.js"></script>
+    <script src="./js/app.js"></script>
+</body>
+</html>
