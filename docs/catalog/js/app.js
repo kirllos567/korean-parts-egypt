@@ -140,41 +140,53 @@ function buildCell(labelKey, className) {
 const CART = new Map();   // sourceRow -> quantity
 const MAX_QTY = 99;
 
-// "Add to cart" button; once pressed it turns into  [-] qty [+]  and goes back to the button at 0.
-function buildAddControl(p) {
+const PRICE_BY_ROW = new Map(PRODUCTS.map((p) => [p.sourceRow, p.price]));
+
+function money(n) {
+    const unit = el("small", "cur", t("currency"));
+    const b = el("b", null, formatNumber(n));
+    const box = el("span", "money" + (n ? "" : " zero"));
+    box.append(b, unit);
+    return box;
+}
+
+function cartTotal() {
+    let sum = 0;
+    CART.forEach((qty, row) => { sum += qty * (PRICE_BY_ROW.get(row) || 0); });
+    return sum;
+}
+
+function updateGrandTotal() {
+    $("grandTotal").replaceChildren(money(cartTotal()));
+}
+
+// Quantity IS the cart: "-  0  +" is always shown, there is no add button. Changing it updates the line total and the grand total.
+function buildQtyControl(p, totalCell) {
     const box = el("div", "add-ctl");
-    const draw = () => {
-        const qty = CART.get(p.sourceRow) || 0;
-        box.replaceChildren();
-        if (qty === 0) {
-            const add = el("button", "row-btn", t("row.add"));
-            add.type = "button";
-            add.setAttribute("aria-label", t("row.add") + ": " + p.name);
-            add.addEventListener("click", () => { CART.set(p.sourceRow, 1); draw(); box.querySelector(".qty-plus").focus(); });
-            box.appendChild(add);
-            return;
-        }
-        const minus = el("button", "qty-btn qty-minus", "−");
-        const plus = el("button", "qty-btn qty-plus", "+");
-        const num = el("span", "qty-num", formatNumber(qty));
-        minus.type = plus.type = "button";
-        minus.setAttribute("aria-label", t("row.less"));
-        plus.setAttribute("aria-label", t("row.more"));
-        num.setAttribute("aria-live", "polite");
-        minus.addEventListener("click", () => {
-            const q = (CART.get(p.sourceRow) || 0) - 1;
-            if (q <= 0) CART.delete(p.sourceRow); else CART.set(p.sourceRow, q);
-            draw();
-            (box.querySelector(".qty-minus") || box.querySelector(".row-btn")).focus();
-        });
-        plus.addEventListener("click", () => {
-            CART.set(p.sourceRow, Math.min(MAX_QTY, (CART.get(p.sourceRow) || 0) + 1));
-            draw();
-            box.querySelector(".qty-plus").focus();
-        });
-        box.append(minus, num, plus);
+    const minus = el("button", "qty-btn", "−");
+    const plus = el("button", "qty-btn", "+");
+    const input = el("input", "qty-input");
+    minus.type = plus.type = "button";
+    minus.setAttribute("aria-label", t("row.less"));
+    plus.setAttribute("aria-label", t("row.more"));
+    input.type = "number"; input.min = "0"; input.max = String(MAX_QTY); input.step = "1"; input.inputMode = "numeric";
+    input.setAttribute("aria-label", t("col.qty") + ": " + p.name);
+    const show = () => {
+        const q = CART.get(p.sourceRow) || 0;
+        input.value = String(q);
+        totalCell.replaceChildren(money(q * p.price));
+        updateGrandTotal();
     };
-    draw();
+    const set = (n) => {
+        n = Math.max(0, Math.min(MAX_QTY, Number.isFinite(n) ? Math.floor(n) : 0));
+        if (n === 0) CART.delete(p.sourceRow); else CART.set(p.sourceRow, n);
+        show();
+    };
+    minus.addEventListener("click", () => set((CART.get(p.sourceRow) || 0) - 1));
+    plus.addEventListener("click", () => set((CART.get(p.sourceRow) || 0) + 1));
+    input.addEventListener("change", () => set(parseInt(input.value, 10)));
+    box.append(minus, input, plus);
+    show();
     return box;
 }
 
@@ -193,14 +205,13 @@ function buildRow(p) {
     name.textContent = p.name;
 
     const price = buildCell("col.price", "c-price");
-    const priceText = document.createElement("bdi");
-    priceText.textContent = formatNumber(p.price);
-    price.appendChild(priceText);
+    price.appendChild(money(p.price));
 
-    const action = buildCell("col.action", "c-action");
-    action.appendChild(buildAddControl(p));
+    const total = buildCell("col.total", "c-total");
+    const qty = buildCell("col.qty", "c-qty");
+    qty.appendChild(buildQtyControl(p, total));
 
-    tr.append(maker, name, price, action);
+    tr.append(maker, name, price, qty, total);
     return tr;
 }
 
@@ -275,7 +286,7 @@ function renderProducts() {
             const head = document.createElement("tr");
             head.className = "car-head";
             const th = document.createElement("th");
-            th.colSpan = 4;
+            th.colSpan = 5;
             th.scope = "colgroup";
             th.textContent = (car === OTHER_CAR ? t("car.other") : car) + " (" + formatNumber(items.length) + ")";
             head.appendChild(th);
@@ -284,6 +295,7 @@ function renderProducts() {
         });
     body.replaceChildren(frag);
 
+    updateGrandTotal();
     $("resultCount").textContent = t("products.count").replace("{n}", formatNumber(list.length));
     $("activeFilters").textContent = activeFiltersText();
     $("clearFiltersTop").hidden = !filtersActive();

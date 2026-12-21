@@ -482,3 +482,21 @@ html[dir="rtl"] .logo-text small { letter-spacing: 0; }
 .qty-btn:hover { background: var(--navy-dark); }
 .qty-num { min-width: 36px; text-align: center; font-weight: 800; font-size: 17px; color: var(--navy); font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { .add-ctl { justify-content: space-between; } .qty-btn { width: 48px; height: 44px; } .qty-num { flex: 1; } }
+
+/* Quantity stepper that is always visible, line total and grand total (same idea as the main shop) */
+.qty-input { width: 56px; height: 38px; text-align: center; font-weight: 800; font-size: 17px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; color: var(--navy); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.money b { font-weight: 800; }
+.money .cur { margin-inline-start: 4px; font-size: .72em; font-weight: 600; color: var(--muted); }
+.money.zero { color: var(--muted); }
+.items-table .c-qty { width: 190px; }
+.items-table .c-total { width: 150px; font-weight: 800; color: var(--navy); }
+.items-table tfoot td { padding: 14px; border-top: 2px solid var(--navy); background: #fff; font-weight: 800; font-size: 18px; color: var(--navy); }
+.items-table tfoot td:last-child { color: var(--orange-btn); }
+@media (max-width: 700px) {
+    .items-table tfoot tr { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-top: 2px solid var(--navy); background: #fff; }
+    .items-table tfoot td { display: block; width: auto; border: 0; padding: 0; }
+    .items-table tfoot { display: block; }
+    .items-table .c-qty, .items-table .c-total { width: 100%; }
+    .qty-input { flex: 1; min-width: 0; height: 44px; }
+}
