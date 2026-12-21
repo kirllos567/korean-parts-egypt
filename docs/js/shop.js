@@ -1,4 +1,4 @@
-import { groupByCar, carSearchTerms } from "./cars.js";
+import { groupByCar, carSearchTerms, carOf, OTHER_CAR } from "./cars.js";
 import { sb, h, t, lang, pick, pname, setting, settings, money, date, errText, flash, cart, normOEM, waLink, pricesPublished, renderBody, setLang } from "./lib.js";
 
 const PAGE = 24;
@@ -153,6 +153,10 @@ export async function home() {
       h("div", { class: "finder" }, h("form", { onsubmit: (e) => { e.preventDefault(); go("#/catalog" + qs({ q: e.target.q.value.trim() })); } },
         h("label", { for: "hero-oem" }, t("search_name_or_number")),
         h("div", { class: "join" }, h("input", { id: "hero-oem", name: "q", placeholder: t("search_name_or_number"), required: true, minLength: 2, maxLength: 80, enterKeyHint: "search" }), h("button", { class: "btn red" }, t("search")))))));
+  const { data: names } = await sb.from("products").select("name_ar,name_en").eq("is_active", true).range(0, 4999);
+  const cars = groupByCar(names || [], (p) => `${p.name_ar || ""} ${p.name_en || ""}`);
+  const carBtns = cars.length > 0 && h("section", { class: "wrap section makers" }, h("h2", {}, t("shop_by_car")),
+    h("div", { class: "maker-row" }, cars.map(([c, list]) => h("a", { class: "maker-btn", href: "#/catalog" + qs({ car: c }) }, c === OTHER_CAR ? t("car_other") : c, " (", list.length, ")"))));
   const secs = h("section", { class: "wrap section" }, h("h2", {}, t("sections_title")), sectionCards());
   const ship = h("section", { class: "ship" }, h("div", { class: "wrap ship-inner" },
     h("p", { class: "eyebrow" }, t("ship_eyebrow")),
@@ -162,13 +166,13 @@ export async function home() {
   const cta = h("section", { class: "wrap section" }, h("div", { class: "cta" }, h("div", {}, h("h2", {}, t("wa_title")), h("p", {}, t("wa_text"))),
     wa ? h("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener" }, t("ask_whatsapp")) : h("a", { class: "btn red", href: "#/contact" }, t("contact"))));
   const recent = await productsTable("recent_title", recentIds());
-  return layout(await categoryBar(), hero, secs, recent, ship, cta);
+  return layout(await categoryBar(), hero, carBtns, secs, recent, ship, cta);
 }
 
 // ---------------------------------------------------------------- catalog / OEM search
 export async function catalog(params, oemMode) {
   const q = (params.get("q") || "").trim().slice(0, 80), cat = params.get("category") || "", sort = params.get("sort") || "name", page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
-  const auth = params.get("authenticity") || "", maker = (params.get("maker") || "").slice(0, 60), all = !oemMode && !q && !cat && !auth ? true : params.get("all") === "1";
+  const auth = params.get("authenticity") || "", maker = (params.get("maker") || "").slice(0, 60), car = oemMode ? "" : (params.get("car") || "").slice(0, 60), all = !oemMode && !q && !cat && !auth && !car ? true : params.get("all") === "1";
   const cats = await categories();
   let query = sb.from("products").select(LIST, { count: "exact" }).eq("is_active", true);
   if (cat) { const c = cats.find((x) => x.slug === cat); if (c) query = query.eq("category_id", c.id); }
@@ -182,10 +186,11 @@ export async function catalog(params, oemMode) {
   }
   const order = { newest: ["created_at", false], name: [lang === "ar" ? "name_ar" : "name_en", true], price_asc: ["price", true], price_desc: ["price", false] }[sort] || ["created_at", false];
   const grouped = !oemMode;   // browsing the catalogue groups parts under one header per car, so the whole result is loaded (up to 1000)
-  const { data, count, error } = await query.order(order[0], { ascending: order[1] }).range(grouped ? 0 : (page - 1) * PAGE, grouped ? 999 : page * PAGE - 1);
+  let { data, count, error } = await query.order(order[0], { ascending: order[1] }).range(grouped ? 0 : (page - 1) * PAGE, grouped ? 999 : page * PAGE - 1);
   if (error) throw error;
+  if (car) { data = data.filter((p) => carOf(`${p.name_ar || ""} ${p.name_en || ""}`) === car); count = data.length; }   // every part that carries this car's name
   const base = oemMode ? "#/oem" : "#/catalog";
-  const nav = (over) => base + qs({ q, category: cat, all: all && (q || cat || auth || maker) ? "1" : "", sort: sort === "name" ? "" : sort, authenticity: auth, maker, page: "", ...over });
+  const nav = (over) => base + qs({ q, category: cat, all: all && (q || cat || auth || maker || car) ? "1" : "", sort: sort === "name" ? "" : sort, authenticity: auth, maker, car, page: "", ...over });
   // manufacturer counts for the chips and the maker filter (only visible products)
   const { data: mk } = oemMode ? { data: [] } : await sb.from("products").select("manufacturer").eq("is_active", true).range(0, 4999);
   const makers = Object.entries((mk || []).reduce((m, r) => (r.manufacturer ? (m[r.manufacturer] = (m[r.manufacturer] || 0) + 1, m) : m), {})).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -196,14 +201,12 @@ export async function catalog(params, oemMode) {
       h("label", {}, t("search")), h("input", { name: "q", value: q, maxLength: 80, placeholder: t("search_name_or_number"), "aria-label": t("search"), enterKeyHint: "search" })),
     !oemMode && h("label", { class: "pf-sel" }, h("span", {}, t("maker")), sel("maker", [["", `${t("all_makers")} (${totalAll})`], ...makers.map(([m, n]) => [m, `${m} (${n})`])], maker)),
     h("label", { class: "pf-sel" }, h("span", {}, t("sort")), sel("sort", [["name", t("sort_name")], ["newest", t("sort_newest")], ["price_asc", t("sort_price_asc")], ["price_desc", t("sort_price_desc")]], sort)));
-  const makerChips = !oemMode && makers.length > 1 && h("div", { class: "makers" }, h("h2", {}, t("main_makers")),
-    h("div", { class: "maker-row" }, makers.slice(0, 6).map(([m, n]) => h("a", { class: "maker-btn" + (m === maker ? " on" : ""), href: nav({ maker: m === maker ? "" : m }) }, m, " (", n, ")"))));
   const pages = grouped ? 1 : Math.ceil((count || 0) / PAGE);
   const pager = pages > 1 && h("nav", { class: "pager" }, page > 1 && h("a", { href: nav({ page: page - 1 }) }, t("prev")), h("span", {}, `${page} / ${pages}`), page < pages && h("a", { href: nav({ page: page + 1 }) }, t("next")));
   const empty = h("div", { class: "empty" }, h("p", {}, t(oemMode ? "oem_none" : "no_results")), h("a", { class: "btn red", href: "#/request" + qs({ kind: "part", part: q }) }, t("cant_find")));
   const secRow = SECTIONS.find(([a]) => a === auth);
   return layout(!oemMode && await categoryBar(cat, all), h("section", { class: "wrap section" }, !oemMode && h("p", { class: "crumbs" }, h("a", { href: "#/catalog" }, t("all_sections"))),
-    makerChips, h("h1", {}, t(oemMode ? "oem_search" : secRow ? secRow[1] : "products_title")), !oemMode && h("p", { class: "muted" }, `${totalAll} ${t("items_in_list")}`), filters,
+    h("h1", {}, car ? (car === OTHER_CAR ? t("car_other") : car) : t(oemMode ? "oem_search" : secRow ? secRow[1] : "products_title")), !oemMode && h("p", { class: "muted" }, `${totalAll} ${t("items_in_list")}`), filters,
     h("p", { class: "muted small" }, `${count ?? 0} ${t("results")}`), data.length ? table(data, grouped) : empty, pager));
 }
 
