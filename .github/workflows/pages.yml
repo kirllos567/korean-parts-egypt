@@ -15,6 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Stamp script versions (cache busting)
+        run: sh scripts/stamp.sh "${GITHUB_SHA::8}"
       - uses: actions/upload-pages-artifact@v3
         with: { path: docs }
       - id: deployment

@@ -78,7 +78,10 @@ const LIST = "id,sku,name_ar,name_en,manufacturer,condition,authenticity,price,s
 
 // Horizontally scrollable category strip. The selected category is highlighted; "All products" returns to the full list.
 async function categoryBar(selected = "", allOn = false) {
-  const cats = await categories();
+  // only categories that actually hold visible products get a chip (an empty one just leads to "no results")
+  const { data: used } = await sb.from("products").select("category_id").eq("is_active", true).range(0, 4999);
+  const have = new Set((used || []).map((r) => r.category_id));
+  const cats = (await categories()).filter((c) => have.has(c.id));
   if (!cats.length) return null;
   const chip = (href, label, on) => h("a", { class: "catchip" + (on ? " on" : ""), href, "aria-current": on ? "true" : false }, label);
   return h("nav", { class: "catstrip", "aria-label": t("categories") }, h("div", { class: "wrap catstrip-row" },
