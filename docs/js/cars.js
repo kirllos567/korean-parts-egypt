@@ -41,3 +41,20 @@ export function groupByCar(items, nameOf) {
   for (const p of items) { const c = carOf(nameOf(p)); (map.get(c) || map.set(c, []).get(c)).push(p); }
   return [...map.entries()].sort((a, b) => (a[0] === OTHER_CAR) - (b[0] === OTHER_CAR) || b[1].length - a[1].length || a[0].localeCompare(b[0], "ar"));
 }
+
+// Search: a customer who types a car name, in any common spelling (Arabic or English), gets every part of that car.
+// Terms are written in the same folded form the database search column uses.
+const CAR_TERMS = [
+  ["النتر", "الانتر", "elantra"], ["اكسنت", "اكسينت", "accent"], ["فيرنا", "verna"], ["اتوس", "atos"], ["اكسيل", "excel"],
+  ["توسان", "tucson"], ["سوناتا", "sonata"], ["ماتريكس", "matrix"], ["لانوس", "lanos"], ["نوبيرا", "nubira"],
+  ["سيراتو", "سوراتو", "cerato"], ["كارينز", "كارنز", "carens"], ["جتس", "جتز", "getz"], ["سبورتاج", "sportage", "sportag"],
+  ["بيكانتو", "picanto"], ["افيو", "aveo"], ["اوبترا", "optra"], ["تيفولي", "tivoli"], ["سولاريس", "solaris"], ["كريتا", "creta"],
+];
+// Returns every spelling to search for when the typed word is a car name (3+ letters), or null for an ordinary word.
+export function carSearchTerms(word) {
+  const w = fold(word).replace(/^ال(?=\w)/, (m) => m);
+  if (w.length < 3) return null;
+  const bare = w.replace(/^ال/, "");
+  const hit = CAR_TERMS.find((g) => g.some((a) => w.includes(a) || a.includes(w) || bare === a.replace(/^ال/, "") || (bare.length >= 3 && a.replace(/^ال/, "").startsWith(bare))));
+  return hit ? [...hit] : null;
+}

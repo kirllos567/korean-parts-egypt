@@ -45,7 +45,7 @@ const EXTRA = {
   open_section: { ar: "افتح القسم", en: "Open section" },
   all_sections: { ar: "كل الأقسام", en: "All sections" },
   back: { ar: "رجوع", en: "Back" },
-  search_name_or_number: { ar: "ابحث باسم المنتج أو رقم القطعة", en: "Search by product name or part number" },
+  search_name_or_number: { ar: "ابحث باسم القطعة أو العربية (مثال: النترا) أو رقم القطعة", en: "Search by product name or part number" },
   ship_eyebrow: { ar: "التوصيل", en: "Delivery" },
   ship_title: { ar: "نوصّل لأي محافظة في مصر", en: "We deliver to any governorate in Egypt" },
   hero_l1: { ar: "متخصصين في قطع غيار السيارات الكورية الأصلي (هيونداي وكيا)", en: "Specialists in genuine Korean auto parts (Hyundai and Kia)" },

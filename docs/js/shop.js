@@ -1,4 +1,4 @@
-import { groupByCar } from "./cars.js";
+import { groupByCar, carSearchTerms } from "./cars.js";
 import { sb, h, t, lang, pick, pname, setting, settings, money, date, errText, flash, cart, normOEM, waLink, pricesPublished, renderBody, setLang } from "./lib.js";
 
 const PAGE = 24;
@@ -177,7 +177,8 @@ export async function catalog(params, oemMode) {
   if (q) {
     if (oemMode) query = query.like("oem_norm", normOEM(q) + "%");
     else for (const w of fold(q).split(/\s+/).map(safeWord).filter(Boolean).slice(0, 6))
-      query = query.or(`search_ar.ilike.%${w}%,name_en.ilike.%${w}%` + (normOEM(w).length >= 3 ? `,oem_norm.ilike.%${normOEM(w)}%` : ""));
+    { const car = carSearchTerms(w);
+      query = query.or((car ? car.flatMap((c) => [`search_ar.ilike.%${c}%`, `name_en.ilike.%${c}%`]).join(",") : `search_ar.ilike.%${w}%,name_en.ilike.%${w}%`) + (normOEM(w).length >= 3 ? `,oem_norm.ilike.%${normOEM(w)}%` : "")); }
   }
   const order = { newest: ["created_at", false], name: [lang === "ar" ? "name_ar" : "name_en", true], price_asc: ["price", true], price_desc: ["price", false] }[sort] || ["created_at", false];
   const grouped = !oemMode;   // browsing the catalogue groups parts under one header per car, so the whole result is loaded (up to 1000)
