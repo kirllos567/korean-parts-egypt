@@ -71,10 +71,10 @@ const availCell = (p) => {
     if (error) return flash(errText(error), "error");
     p.in_stock = next; draw(); flash(t("saved_ok"));
   };
-  draw();
+  p._draw = draw; draw();
   return h("span", { class: "avail-cell" }, tag, " ", btn);
 };
-// Quantity editor: changes only the counted stock (set_stock). It never touches visibility or availability.
+// Quantity editor: set_stock saves the count and marks the product Available (qty > 0) or Out of stock (qty = 0). Visibility is not touched.
 const qtyCell = (p) => {
   const i = h("input", { type: "number", min: 0, step: 1, value: p.stock ?? "", dir: "ltr", class: "qty-in", "aria-label": a("set_stock") });
   i.onchange = async () => {
@@ -83,7 +83,7 @@ const qtyCell = (p) => {
     const { error } = await sb.rpc("set_stock", { p_product: p.id, p_qty: n, p_reason: "list edit" });
     i.disabled = false;
     if (error) { i.value = p.stock ?? ""; return flash(errText(error), "error"); }
-    p.stock = n; flash(t("saved_ok"));
+    p.stock = n; p.in_stock = n > 0; p._draw && p._draw(); flash(t("saved_ok"));
   };
   return i;
 };
