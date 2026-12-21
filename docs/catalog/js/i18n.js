@@ -6,7 +6,7 @@
 
 const I18N = {
   en: {
-    "brand.name": "Korean Auto Parts",
+    "brand.name": "Abanobco Parts",
     "brand.tag": "Hyundai · Kia · Genesis · SsangYong",
     "nav.home": "Home",
     "nav.products": "Products",
@@ -112,12 +112,12 @@ const I18N = {
     "err.message": "Please tell us which part you need.",
     "contact.note": "Contact details will be added here once confirmed.",
 
-    "footer.rights": "© 2026 Korean Auto Parts. Preview version.",
+    "footer.rights": "© 2026 Abanobco Parts. Preview version.",
     "footer.note": "Parts compatibility is only confirmed after VIN verification."
   },
 
   ar: {
-    "brand.name": "قطع غيار كورية",
+    "brand.name": "Abanobco Parts",
     "brand.tag": "هيونداي · كيا · جينيسيس · سانج يونج",
     "nav.home": "الرئيسية",
     "nav.products": "المنتجات",
@@ -223,7 +223,7 @@ const I18N = {
     "err.message": "من فضلك اكتب القطعة المطلوبة.",
     "contact.note": "ستتم إضافة بيانات التواصل هنا بعد تأكيدها.",
 
-    "footer.rights": "© 2026 قطع غيار كورية. نسخة معاينة.",
+    "footer.rights": "© 2026 Abanobco Parts. نسخة معاينة.",
     "footer.note": "لا يتم تأكيد توافق القطعة إلا بعد التحقق من رقم الشاسيه."
   }
 };

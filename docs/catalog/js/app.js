@@ -223,11 +223,18 @@ function renderCarStrip() {
     // Header line under the brand name: only the cars that are actually listed.
     const tag = document.querySelector(".logo-text small");
     if (tag) {
+        // A scrolling ticker: the track holds the list twice, and slides left by exactly one copy, forever.
         tag.replaceChildren(); tag.dir = state.lang === "ar" ? "rtl" : "ltr";
-        carGroups().filter((g) => g.name !== OTHER_CAR).forEach((g, i) => {
-            if (i) tag.append(" · ");
-            const b = document.createElement("bdi"); b.textContent = g.name; tag.append(b);
-        });
+        const names = carGroups().filter((g) => g.name !== OTHER_CAR).map((g) => g.name);
+        const track = document.createElement("span"); track.className = "ticker-track";
+        for (let copy = 0; copy < 2; copy++) {
+            const part = document.createElement("span"); part.className = "ticker-part";
+            if (copy) part.setAttribute("aria-hidden", "true");
+            names.forEach((n) => { const b = document.createElement("bdi"); b.textContent = n; part.append(b); });
+            track.append(part);
+        }
+        track.style.setProperty("--ticker-secs", Math.max(20, names.length * 2.2) + "s");
+        tag.append(track);
     }
     carGroups().forEach((g) => {
         const label = g.name === OTHER_CAR ? t("car.other") : g.name;
