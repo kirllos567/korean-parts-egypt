@@ -158,6 +158,7 @@ function cartTotal() {
 
 function updateGrandTotal() {
     $("grandTotal").replaceChildren(money(cartTotal()));
+    if (window.onCartChange) window.onCartChange();
 }
 
 // Quantity IS the cart: "-  0  +" is always shown, there is no add button. Changing it updates the line total and the grand total.
@@ -167,6 +168,7 @@ function buildQtyControl(p, totalCell) {
     const plus = el("button", "qty-btn", "+");
     const input = el("input", "qty-input");
     minus.type = plus.type = "button";
+    if (p.soldOut) { plus.disabled = true; input.disabled = true; box.classList.add("sold-out"); }
     minus.setAttribute("aria-label", t("row.less"));
     plus.setAttribute("aria-label", t("row.more"));
     input.type = "number"; input.min = "0"; input.max = String(MAX_QTY); input.step = "1"; input.inputMode = "numeric";
@@ -323,6 +325,7 @@ function applyLanguage() {
     buildSelects();
     renderProducts();
     renderFormView();
+    if (window.onLangChange) window.onLangChange();
 }
 
 // ---------- 6. Actions ----------
@@ -406,14 +409,31 @@ function submitInquiry(event) {
         renderFormView();
         $(FIELD_IDS[firstBad]).focus();
     } else {
-        // NOTE: nothing is sent anywhere yet. Supabase comes later.
-        formView.status = { type: "notice", key: "form.demo" };
+        if (!window.SB) {   // database not reachable: keep the old demo behaviour
+            formView.status = { type: "notice", key: "form.demo" };
+            renderFormView();
+            return;
+        }
+        const vin = $("fVin").value.trim();
+        const phone = $("fPhone").value.replace(/\s+/g, "");
+        formView.status = { type: "notice", key: "form.sending" };
         renderFormView();
+        window.SB.rpc("submit_inquiry", { p: { kind: vin ? "vin" : "part", full_name: $("fName").value.trim(), phone: phone, vin: vin, message: $("fMessage").value.trim() } })
+            .then(({ error }) => {
+                if (error) {
+                    formView.status = { type: "error", key: /rate_limited/.test(error.message || "") ? "form.rate" : "form.sendError" };
+                } else {
+                    formView.status = { type: "success", key: "form.sent" };
+                    $("contactForm").reset();
+                }
+                renderFormView();
+            });
     }
 }
 
 // ---------- 8. Start ----------
-document.addEventListener("DOMContentLoaded", () => {
+function onReady(fn) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn(); }
+onReady(() => {
     const saved = loadLang();
     if (saved === "ar" || saved === "en") state.lang = saved;
     else state.lang = (navigator.language || "").toLowerCase().startsWith("ar") ? "ar" : "en";

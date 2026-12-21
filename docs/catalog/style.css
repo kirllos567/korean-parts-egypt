@@ -500,3 +500,7 @@ html[dir="rtl"] .logo-text small { letter-spacing: 0; }
     .items-table .c-qty, .items-table .c-total { width: 100%; }
     .qty-input { flex: 1; min-width: 0; height: 44px; }
 }
+
+.add-ctl.sold-out { opacity: .45; }
+#orderBox:not([hidden]) { padding-top: 8px; }
+.form-status.success { color: #0a6b2d; background: #e8f7ee; border: 1px solid #a8dcb9; border-radius: var(--radius-sm); padding: 10px 12px; font-weight: 600; }
