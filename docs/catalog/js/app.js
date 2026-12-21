@@ -13,7 +13,7 @@ const state = {
     lang: "en",
     query: "",
     maker: "all",     // matches product.makerBase
-    car: "all",       // matches carOf(product.name)
+    car: "all",       // matches one of the labels from carsOf(product.name)
     sort: "sheet"
 };
 
@@ -87,20 +87,43 @@ const CARS = [
     ["سولاريس", /سولاريس|solaris/],
     ["كريتا", /كريتا|creta/]
 ];
-function carOf(name) {
+// A part gets one label per car written in its name, as written there: "نيو اكسنت", "اكسنت RB", "النترا MD" ...
+// A part that names several cars (e.g. "نيو سوراتو و النترا") is listed under each of them.
+const CAR_CODES = { "اكسنت": ["rb", "br"], "النترا": ["md", "ad", "hd", "cn7"], "توسان": ["nx4"], "سوناتا": ["nf", "yf"] };
+const CAR_FAMILY = new Map();   // label -> plain car name (used to keep a car's variants next to each other)
+function carsOf(name) {
     const n = normalize(name);
-    let best = null, at = Infinity;
-    CARS.forEach(([label, re]) => { const m = re.exec(n); if (m && m.index < at) { at = m.index; best = label; } });
-    return best || OTHER_CAR;
+    const out = [];
+    CARS.forEach(([car, re]) => {
+        const m = re.exec(n);
+        if (!m) return;
+        const isNew = /نيو\s*$/.test(n.slice(Math.max(0, m.index - 5), m.index));
+        const code = (CAR_CODES[car] || []).find((c) => new RegExp("(^|[^a-z0-9])" + c + "([^a-z0-9]|$)").test(n));
+        const k13 = car === "اكسنت" && /1300/.test(n);
+        const label = (isNew ? "نيو " : "") + car + (code ? " " + code.toUpperCase() : "") + (k13 ? " 1300" : "");
+        CAR_FAMILY.set(label, car);
+        if (!out.includes(label)) out.push(label);
+    });
+    return out.length ? out : [OTHER_CAR];
 }
-const CAR_OF = new Map(PRODUCTS.map((p) => [p, carOf(p.name)]));
+const CAR_OF = new Map(PRODUCTS.map((p) => [p, carsOf(p.name)]));
 
 function carGroups() {
-    const counts = new Map();
-    PRODUCTS.forEach((p) => counts.set(CAR_OF.get(p), (counts.get(CAR_OF.get(p)) || 0) + 1));
+    const counts = new Map(), family = new Map();   // label -> products ; plain car -> products
+    PRODUCTS.forEach((p) => {
+        const labels = CAR_OF.get(p);
+        labels.forEach((l) => counts.set(l, (counts.get(l) || 0) + 1));
+        new Set(labels.map((l) => CAR_FAMILY.get(l) || l)).forEach((f) => family.set(f, (family.get(f) || 0) + 1));
+    });
+    const fam = (l) => CAR_FAMILY.get(l) || l;
+    // Biggest car first; inside a car the plain name first, then its variants (new / RB / MD ...). "General parts" last.
     return [...counts.entries()]
         .map(([name, count]) => ({ name, count }))
-        .sort((a, b) => (a.name === OTHER_CAR) - (b.name === OTHER_CAR) || b.count - a.count || a.name.localeCompare(b.name, "ar"));
+        .sort((x, y) => (x.name === OTHER_CAR) - (y.name === OTHER_CAR)
+            || family.get(fam(y.name)) - family.get(fam(x.name))
+            || fam(x.name).localeCompare(fam(y.name), "ar")
+            || (x.name === fam(x.name) ? -1 : 0) - (y.name === fam(y.name) ? -1 : 0)
+            || y.count - x.count || x.name.localeCompare(y.name, "ar"));
 }
 
 function makerGroups() {
@@ -115,7 +138,7 @@ function filteredProducts() {
     const words = normalize(state.query).split(/\s+/).filter(Boolean);
     const list = PRODUCTS.filter((p) =>
         (state.maker === "all" || p.makerBase === state.maker) &&
-        (state.car === "all" || CAR_OF.get(p) === state.car) &&
+        (state.car === "all" || CAR_OF.get(p).includes(state.car)) &&
         words.every((w) => SEARCH_TEXT.get(p).includes(w))
     );
     if (state.sort === "priceAsc") list.sort((a, b) => a.price - b.price || a.sourceRow - b.sourceRow);
@@ -173,10 +196,15 @@ function buildQtyControl(p, totalCell) {
     plus.setAttribute("aria-label", t("row.more"));
     input.type = "number"; input.min = "0"; input.max = String(MAX_QTY); input.step = "1"; input.inputMode = "numeric";
     input.setAttribute("aria-label", t("col.qty") + ": " + p.name);
+    input.dataset.row = String(p.sourceRow);
+    totalCell.dataset.rowTotal = String(p.sourceRow);
     const show = () => {
         const q = CART.get(p.sourceRow) || 0;
         input.value = String(q);
         totalCell.replaceChildren(money(q * p.price));
+        // The same part can be listed under more than one car: keep every copy of it in step.
+        document.querySelectorAll('input[data-row="' + p.sourceRow + '"]').forEach((o) => { if (o !== input) o.value = String(q); });
+        document.querySelectorAll('td[data-row-total="' + p.sourceRow + '"]').forEach((o) => { if (o !== totalCell) o.replaceChildren(money(q * p.price)); });
         updateGrandTotal();
     };
     const set = (n) => {
@@ -297,9 +325,10 @@ function renderProducts() {
     const frag = document.createDocumentFragment();
     // One header per car; parts keep the chosen sort inside each car. Biggest car first, "general parts" last.
     const groups = new Map();
-    list.forEach((p) => { const c = CAR_OF.get(p); (groups.get(c) || groups.set(c, []).get(c)).push(p); });
+    list.forEach((p) => CAR_OF.get(p).forEach((c) => { (groups.get(c) || groups.set(c, []).get(c)).push(p); }));
+    const order = new Map(carGroups().map((g, i) => [g.name, i]));
     [...groups.entries()]
-        .sort((a, b) => (a[0] === OTHER_CAR) - (b[0] === OTHER_CAR) || b[1].length - a[1].length || a[0].localeCompare(b[0], "ar"))
+        .sort((x, y) => order.get(x[0]) - order.get(y[0]))
         .forEach(([car, items]) => {
             const head = document.createElement("tr");
             head.className = "car-head";
