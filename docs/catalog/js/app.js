@@ -140,11 +140,6 @@ function buildRow(p) {
     const tr = document.createElement("tr");
     tr.dataset.row = p.sourceRow;
 
-    const code = buildCell("col.code", "c-code");
-    const codeText = document.createElement("bdi");       // keeps numbers/Latin in correct order inside Arabic pages
-    codeText.textContent = String(p.code);
-    code.appendChild(codeText);
-
     const maker = buildCell("col.maker", "c-maker");
     const makerText = document.createElement("bdi");
     makerText.textContent = p.maker;
@@ -167,7 +162,7 @@ function buildRow(p) {
     btn.addEventListener("click", () => askAbout(p));
     action.appendChild(btn);
 
-    tr.append(code, maker, name, price, action);
+    tr.append(maker, name, price, action);
     return tr;
 }
 
@@ -233,7 +228,22 @@ function renderProducts() {
     const list = filteredProducts();
     const body = $("itemsBody");
     const frag = document.createDocumentFragment();
-    list.forEach((p) => frag.appendChild(buildRow(p)));
+    // One header per car; parts keep the chosen sort inside each car. Biggest car first, "general parts" last.
+    const groups = new Map();
+    list.forEach((p) => { const c = CAR_OF.get(p); (groups.get(c) || groups.set(c, []).get(c)).push(p); });
+    [...groups.entries()]
+        .sort((a, b) => (a[0] === OTHER_CAR) - (b[0] === OTHER_CAR) || b[1].length - a[1].length || a[0].localeCompare(b[0], "ar"))
+        .forEach(([car, items]) => {
+            const head = document.createElement("tr");
+            head.className = "car-head";
+            const th = document.createElement("th");
+            th.colSpan = 4;
+            th.scope = "colgroup";
+            th.textContent = (car === OTHER_CAR ? t("car.other") : car) + " (" + formatNumber(items.length) + ")";
+            head.appendChild(th);
+            frag.appendChild(head);
+            items.forEach((p) => frag.appendChild(buildRow(p)));
+        });
     body.replaceChildren(frag);
 
     $("resultCount").textContent = t("products.count").replace("{n}", formatNumber(list.length));
@@ -267,7 +277,7 @@ function applyLanguage() {
 
 // ---------- 6. Actions ----------
 function askAbout(p) {
-    $("fMessage").value = p.name + " (" + p.maker + ", " + p.code + ")";
+    $("fMessage").value = p.name + " (" + p.maker + ")";
     $("contact").scrollIntoView();
     $("fName").focus({ preventScroll: true });
 }
