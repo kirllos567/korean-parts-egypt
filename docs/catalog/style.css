@@ -530,3 +530,18 @@ html[dir="rtl"] .ticker-track { animation-name: ticker-rtl; }
     .items-table td::before { font-size: 14px; }
 }
 @media (max-width: 600px) { .logo-text small { width: 120px; } }
+
+/* Balanced desktop table: fixed proportions, name wide at the start, everything else centred in even columns */
+@media (min-width: 701px) {
+    .items-table { table-layout: fixed; }
+    .items-table th:nth-child(1), .items-table td.c-name { width: 41%; text-align: start; }
+    .items-table th:nth-child(2), .items-table td.c-maker { width: 12%; }
+    .items-table th:nth-child(3), .items-table td.c-price { width: 14%; }
+    .items-table th:nth-child(4), .items-table td.c-qty { width: 19%; }
+    .items-table th:nth-child(5), .items-table td.c-total { width: 14%; }
+    .items-table th:nth-child(n+2), .items-table td.c-maker, .items-table td.c-price, .items-table td.c-qty, .items-table td.c-total { text-align: center; }
+    .items-table td.c-qty .add-ctl { justify-content: center; }
+    .items-table td.c-name { padding-inline-end: 20px; overflow-wrap: anywhere; }
+    .items-table tfoot td:first-child { text-align: start; }
+    .items-table tfoot td:last-child { text-align: center; }
+}
