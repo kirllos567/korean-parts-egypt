@@ -516,3 +516,17 @@ html[dir="rtl"] .ticker-track { animation-name: ticker-rtl; }
 @keyframes ticker-rtl { from { transform: translateX(0); } to { transform: translateX(50%); } }
 @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } .logo-text small { overflow-x: auto; } }
 @media (max-width: 1000px) { .logo-text small { width: 240px; } }
+
+/* Bigger, clearer text in the products table: item name first, maker beside it */
+.items-table th { font-size: 15px; }
+.items-table td { font-size: 16px; color: #0f1b2d; padding-top: 13px; padding-bottom: 13px; }
+.items-table .c-name { font-size: 18px; font-weight: 700; line-height: 1.55; color: #0b1626; }
+.items-table .c-maker { width: 150px; font-size: 16px; font-weight: 800; color: var(--navy); }
+.items-table .c-price { font-size: 20px; }
+.items-table .c-total { font-size: 17px; }
+@media (max-width: 700px) {
+    .items-table .c-name { font-size: 19px; }
+    .items-table .c-maker, .items-table .c-price, .items-table .c-total { font-size: 17px; }
+    .items-table td::before { font-size: 14px; }
+}
+@media (max-width: 600px) { .logo-text small { width: 120px; } }

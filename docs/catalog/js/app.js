@@ -241,7 +241,7 @@ function buildRow(p) {
     const qty = buildCell("col.qty", "c-qty");
     qty.appendChild(buildQtyControl(p, total));
 
-    tr.append(maker, name, price, qty, total);
+    tr.append(name, maker, price, qty, total);
     return tr;
 }
 
