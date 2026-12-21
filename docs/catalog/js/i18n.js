@@ -43,6 +43,9 @@ const I18N = {
     "col.price": "Selling price",
     "col.action": "Action",
     "row.ask": "Ask about this item",
+    "row.add": "Add to cart",
+    "row.less": "Decrease quantity",
+    "row.more": "Increase quantity",
     "price.note": "Prices are shown exactly as written in the Excel file. The file does not state a currency.",
 
     "filter.maker": "Maker",
@@ -123,6 +126,9 @@ const I18N = {
     "col.price": "سعر البيع",
     "col.action": "إجراء",
     "row.ask": "اسأل عن هذا الصنف",
+    "row.add": "أضف إلى السلة",
+    "row.less": "تقليل الكمية",
+    "row.more": "زيادة الكمية",
     "price.note": "الأسعار معروضة كما هي مكتوبة في ملف الإكسل. الملف لا يذكر العملة.",
 
     "filter.maker": "النوعية",

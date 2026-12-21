@@ -136,6 +136,48 @@ function buildCell(labelKey, className) {
     return td;
 }
 
+// ---- Cart quantities (kept while the page is open, survive filtering and language changes) ----
+const CART = new Map();   // sourceRow -> quantity
+const MAX_QTY = 99;
+
+// "Add to cart" button; once pressed it turns into  [-] qty [+]  and goes back to the button at 0.
+function buildAddControl(p) {
+    const box = el("div", "add-ctl");
+    const draw = () => {
+        const qty = CART.get(p.sourceRow) || 0;
+        box.replaceChildren();
+        if (qty === 0) {
+            const add = el("button", "row-btn", t("row.add"));
+            add.type = "button";
+            add.setAttribute("aria-label", t("row.add") + ": " + p.name);
+            add.addEventListener("click", () => { CART.set(p.sourceRow, 1); draw(); box.querySelector(".qty-plus").focus(); });
+            box.appendChild(add);
+            return;
+        }
+        const minus = el("button", "qty-btn qty-minus", "−");
+        const plus = el("button", "qty-btn qty-plus", "+");
+        const num = el("span", "qty-num", formatNumber(qty));
+        minus.type = plus.type = "button";
+        minus.setAttribute("aria-label", t("row.less"));
+        plus.setAttribute("aria-label", t("row.more"));
+        num.setAttribute("aria-live", "polite");
+        minus.addEventListener("click", () => {
+            const q = (CART.get(p.sourceRow) || 0) - 1;
+            if (q <= 0) CART.delete(p.sourceRow); else CART.set(p.sourceRow, q);
+            draw();
+            (box.querySelector(".qty-minus") || box.querySelector(".row-btn")).focus();
+        });
+        plus.addEventListener("click", () => {
+            CART.set(p.sourceRow, Math.min(MAX_QTY, (CART.get(p.sourceRow) || 0) + 1));
+            draw();
+            box.querySelector(".qty-plus").focus();
+        });
+        box.append(minus, num, plus);
+    };
+    draw();
+    return box;
+}
+
 function buildRow(p) {
     const tr = document.createElement("tr");
     tr.dataset.row = p.sourceRow;
@@ -156,11 +198,7 @@ function buildRow(p) {
     price.appendChild(priceText);
 
     const action = buildCell("col.action", "c-action");
-    const btn = el("button", "row-btn", t("row.ask"));
-    btn.type = "button";
-    btn.setAttribute("aria-label", t("row.ask") + ": " + p.name);
-    btn.addEventListener("click", () => askAbout(p));
-    action.appendChild(btn);
+    action.appendChild(buildAddControl(p));
 
     tr.append(maker, name, price, action);
     return tr;
