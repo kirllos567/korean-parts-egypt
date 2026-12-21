@@ -67,7 +67,6 @@ export function card(p) {
     h("a", { class: "card-img", href: "#/p/" + p.id, tabIndex: -1, "aria-hidden": "true" }, img ? h("img", { src: img, alt: "", loading: "lazy", decoding: "async" }) : h("span", { class: "icon" }, "⚙")),
     h("div", { class: "card-body" }, badges(p),
       h("h3", {}, h("a", { href: "#/p/" + p.id }, pname(p))),
-      h("p", { class: "partno" }, h("span", {}, t("sku") + " "), h("bdi", { dir: "ltr" }, p.sku)),
       p.manufacturer && h("p", { class: "muted small" }, h("bdi", {}, p.manufacturer)),
       priceEl(p),
       h("p", {}, h("span", { class: "stock in" }, t("in_stock"))),
