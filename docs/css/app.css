@@ -327,6 +327,8 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
 .oos-box{border:1px solid var(--red);background:#fdf3f4;border-radius:4px;padding:12px;margin:10px 0}
 .oos-box .btn[disabled]{opacity:.45;cursor:not-allowed}
 .tag.avail{background:#e6f4ea;border-color:#7bbf8e;color:#1d6b35;margin-inline-start:6px}
+.tag.maker-tag{background:#f1f1f1;border-color:#c9c9c9;color:#333;margin-inline-start:6px;display:none}
+@media(max-width:640px){.tag.maker-tag{display:inline-block}}
 .avail-cell{white-space:nowrap}
 
 .qty-in{width:76px;padding:6px 8px;text-align:center}
