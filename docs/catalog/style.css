@@ -484,7 +484,7 @@ html[dir="rtl"] .logo-text small { letter-spacing: 0; }
 @media (max-width: 700px) { .add-ctl { justify-content: space-between; } .qty-btn { width: 48px; height: 44px; } .qty-num { flex: 1; } }
 
 /* Quantity stepper that is always visible, line total and grand total (same idea as the main shop) */
-.qty-input { width: 56px; height: 38px; text-align: center; font-weight: 800; font-size: 17px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; color: var(--navy); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.qty-input { width: 72px; padding-inline: 4px; height: 38px; text-align: center; font-weight: 800; font-size: 17px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; color: var(--navy); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
 .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .money b { font-weight: 800; }
 .money .cur { margin-inline-start: 4px; font-size: .72em; font-weight: 600; color: var(--muted); }

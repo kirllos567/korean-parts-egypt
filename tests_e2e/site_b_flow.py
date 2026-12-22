@@ -7,6 +7,7 @@ P = ["psql", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-h", "127.0.0.1", "-U", "kp"
 subprocess.run(P + ["-d", "postgres", "-c", "drop database if exists kp_e2e", "-c", "create database kp_e2e"], env=env, check=True)
 fs = ["tests/stub_supabase.sql", "01_schema.sql", "02_seed.sql", "04_business_system.sql", "05_edit_order.sql", "06_manual_availability.sql", "07_availability_manual_only.sql", "08_customer_account.sql", "09_stock_drives_availability.sql", "10_site_b_products.sql", "11_site_b_products_list_xlsx.sql", "12_site_b_order_flow.sql"]
 subprocess.run(P + ["-d", "kp_e2e"] + sum([["-f", "../supabase/" + f] for f in fs], []) + ["-f", "seed_e2e.sql"], env=env, check=True, stdout=subprocess.DEVNULL)
+subprocess.run(P + ["-d", "kp_e2e", "-c", "insert into settings(key,value) values('max_order_qty','3000') on conflict (key) do update set value=excluded.value"], env=env, check=True)
 srv = subprocess.Popen([sys.executable, "bridge.py"]); time.sleep(1.5); bad = 0
 def check(n, c, x=""):
     global bad; bad += not c; print(("PASS " if c else "FAIL ") + n + ("" if c else " :: " + str(x)))
@@ -25,6 +26,9 @@ try:
         ad = b.new_context(viewport={"width": 1200, "height": 900}); prep(ad, errs, awa)
         p = c.new_page(); p.goto(U); p.wait_for_selector("#itemsBody tr")
         n = p.locator("tr.no-price").count(); check("7 bumpers shown without a price", p.evaluate("PRODUCTS.filter(x=>!(x.price>0)).length") == 7 and n >= 7, n)
+        big = p.evaluate("""async()=>{const x=PRODUCTS.find(p=>p.price>0).sourceRow, go=async(q,k)=>{const r=await SB.rpc('place_order',{p:{full_name:'Big Buyer',phone:'01155550009',governorate_code:'CAI',city:'x',address:'abc',idempotency_key:k,items:[{product_id:x,qty:q}]}});return r.error?r.error.message:'ok'};return [await go(3000,'big-key-00000000001'),await go(3001,'big-key-00000000002')]}""")
+        check("3000 of one item is accepted, 3001 is not", big[0] == "ok" and "bad_quantity" in big[1], big)
+        qi = p.locator(".qty-input").first; qi.fill("3000"); qi.press("Tab"); check("3000 fits in the quantity box", qi.input_value() == "3000" and qi.evaluate("e=>e.scrollWidth<=e.clientWidth")); qi.fill("0"); qi.press("Tab")
         l = p.locator("tr.no-price a").first; check("ask-price link goes to the shop's WhatsApp", l.get_attribute("href").startswith("https://wa.me/201270641975?text=") and "اكصدام" in txt(l.get_attribute("href")))
         l.scroll_into_view_if_needed(); p.screenshot(path="shots/b_price.png")
         plus = p.locator("tr:not(.no-price):not(.car-head) .qty-btn:last-child"); plus.nth(0).click(); plus.nth(0).click(); plus.nth(1).click()

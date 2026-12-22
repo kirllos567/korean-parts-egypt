@@ -161,7 +161,7 @@ function buildCell(labelKey, className) {
 
 // ---- Cart quantities (kept while the page is open, survive filtering and language changes) ----
 const CART = new Map();   // sourceRow -> quantity
-const MAX_QTY = 99;
+const MAX_QTY = 3000;   // keep equal to Admin > Settings > max_order_qty
 
 const PRICE_BY_ROW = new Map(PRODUCTS.map((p) => [p.sourceRow, p.price]));
 
