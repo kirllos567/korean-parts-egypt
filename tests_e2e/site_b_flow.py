@@ -40,6 +40,8 @@ try:
         p.locator("#myOrders").screenshot(path="shots/b_mine.png")
         a = ad.new_page(); a.goto(U + "admin/"); a.fill("input[type=email]", "owner@test.local"); a.fill("input[type=password]", "OwnerPass-123"); a.locator("form button").click(); a.wait_for_timeout(800)
         a.goto(U + "admin/#/admin/orders"); a.locator("td a[href*='/admin/order/']").first.click(); a.wait_for_selector("text=اقبل الطلب"); oid = a.url.split("/")[-1]
+        cols = a.evaluate("[...document.querySelectorAll('.st-row .btn'),document.querySelector('h1 .tag')].map(e=>getComputedStyle(e).backgroundColor)"); check("every status has its own colour", len(cols) == 8 == len(set(cols)), cols)
+        a.set_viewport_size({"width": 476, "height": 900}); a.screenshot(path="shots/b_colors.png", full_page=True); a.set_viewport_size({"width": 1200, "height": 900})
         a.locator("input.w80").first.fill("5"); a.locator("button", has_text="احفظ التعديلات").click(); a.wait_for_timeout(1000)
         check("shop edit opens WhatsApp to the customer with the change", len(awa) == 1 and "wa.me/201155550001" in awa[0] and "الكمية من 2 إلى 5" in txt(awa[0]) and "#o=" in txt(awa[0]), awa and txt(awa[-1])); print(txt(awa[0]) if awa else "")
         a.screenshot(path="shots/b_admin.png", full_page=True)

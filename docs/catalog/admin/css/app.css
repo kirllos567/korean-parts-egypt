@@ -353,3 +353,12 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
 .ptable tbody tr.car-head:not(:first-child) th{box-shadow:0 -10px 0 var(--paper)}
 
 .btn.wa { background: #0b7a43; border-color: #0b7a43; color: #fff; }
+
+/* One colour per order status, the same on the button and on the tag beside the order number.
+   yellow = waiting, blue = accepted, purple = being prepared, teal = ready, orange = on the way, green = delivered, red = cancelled, grey = returned */
+.st-pending { --st: #ffd24a; --st-text: #3a2a00; } .st-confirmed { --st: #1d5fc4; } .st-processing { --st: #6d3fc0; } .st-ready_for_delivery { --st: #0a7280; }
+.st-shipped { --st: #c2410c; } .st-delivered { --st: #15753b; } .st-cancelled { --st: #c01526; } .st-returned { --st: #4b5563; }
+.tag[class*="st-"], .btn[class*="st-"] { background: var(--st); border-color: var(--st); color: var(--st-text, #fff); }
+.btn[class*="st-"]:hover { background: var(--st); color: var(--st-text, #fff); filter: brightness(.88); }
+.st-row { display: flex; flex-wrap: wrap; gap: 8px; }
+h1 .tag { font-size: .95rem; padding: 4px 12px; vertical-align: middle; }
