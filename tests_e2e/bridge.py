@@ -71,6 +71,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         import mimetypes
         rel = self.path.split("?")[0].lstrip("/") or "index.html"
+        if rel.endswith("/"): rel += "index.html"
         f = (pathlib.Path(__file__).resolve().parent.parent / "docs" / rel).resolve()
         if not str(f).startswith(str(pathlib.Path(__file__).resolve().parent.parent / "docs")) or not f.is_file():
             self.send_response(404); self.end_headers(); return
