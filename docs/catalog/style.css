@@ -545,3 +545,21 @@ html[dir="rtl"] .ticker-track { animation-name: ticker-rtl; }
     .items-table tfoot td:first-child { text-align: start; }
     .items-table tfoot td:last-child { text-align: center; }
 }
+
+/* WhatsApp buttons, price on request, and the customer's own orders */
+.wa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #0b7a43; color: #fff; font-weight: 700; font-size: 17px; padding: 12px 20px; border-radius: var(--radius-sm); text-decoration: none; }
+.wa-btn:hover { background: #086236; color: #fff; }
+.wa-small { font-size: 15px; padding: 9px 14px; }
+.items-table .no-price .c-price { font-size: 15px; color: var(--muted); }
+.my-order { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px; margin-bottom: 14px; }
+.my-order h3 { margin: 0 0 8px; }
+.my-order p { margin: 0 0 10px; }
+.my-order ul { margin: 0 0 12px; padding-inline-start: 20px; }
+.my-order .my-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+.my-order .my-changes { background: #fff4e0; border: 1px solid #f0d49a; border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 12px; color: #6b3b00; }
+.my-order .my-changes p { font-weight: 700; margin-bottom: 6px; }
+.my-order .my-changes ul { margin: 0; }
+.my-status { font-weight: 700; color: var(--navy); }
+.my-status.ok { color: #0a6b2d; }
+.my-status.off { color: var(--bad); }
+@media (max-width: 500px) { .my-order .my-actions > * { width: 100%; } }

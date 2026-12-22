@@ -141,7 +141,7 @@ function filteredProducts() {
         (state.car === "all" || CAR_OF.get(p).includes(state.car)) &&
         words.every((w) => SEARCH_TEXT.get(p).includes(w))
     );
-    if (state.sort === "priceAsc") list.sort((a, b) => a.price - b.price || a.sourceRow - b.sourceRow);
+    if (state.sort === "priceAsc") list.sort((a, b) => (a.price > 0 ? 0 : 1) - (b.price > 0 ? 0 : 1) || a.price - b.price || a.sourceRow - b.sourceRow);
     else if (state.sort === "priceDesc") list.sort((a, b) => b.price - a.price || a.sourceRow - b.sourceRow);
     else if (state.sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "ar") || a.sourceRow - b.sourceRow);
     return list;   // "sheet" = original Excel order (PRODUCTS is already in that order)
@@ -171,6 +171,16 @@ function money(n) {
     const box = el("span", "money" + (n ? "" : " zero"));
     box.append(b, unit);
     return box;
+}
+
+// ---- WhatsApp: orders and price questions go to the shop's number (Admin > Settings can change it). ----
+let SHOP_WA = "201270641975";
+function waLink(text) { return "https://wa.me/" + SHOP_WA + "?text=" + encodeURIComponent(text); }
+function askPriceLink(p) {
+    const a = el("a", "wa-btn wa-small", t("price.ask"));
+    a.href = waLink(t("price.askMsg").replace("{item}", p.name + (p.maker ? " (" + p.maker + ")" : "")));
+    a.target = "_blank"; a.rel = "noopener";
+    return a;
 }
 
 function cartTotal() {
@@ -235,11 +245,17 @@ function buildRow(p) {
     name.textContent = p.name;
 
     const price = buildCell("col.price", "c-price");
-    price.appendChild(money(p.price));
-
     const total = buildCell("col.total", "c-total");
     const qty = buildCell("col.qty", "c-qty");
-    qty.appendChild(buildQtyControl(p, total));
+    if (p.price > 0) {
+        price.appendChild(money(p.price));
+        qty.appendChild(buildQtyControl(p, total));
+    } else {                                               // no price yet: ask on WhatsApp instead of ordering
+        tr.classList.add("no-price");
+        price.textContent = t("price.none");
+        qty.appendChild(askPriceLink(p));
+        total.textContent = "—";
+    }
 
     tr.append(name, maker, price, qty, total);
     return tr;

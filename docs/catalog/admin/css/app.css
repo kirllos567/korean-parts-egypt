@@ -351,3 +351,5 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
 /* Car headers: a solid coloured band that separates one car's parts from the next, like a thick border */
 .ptable tbody tr.car-head th{background:var(--red);color:#fff;border-top:0;border-bottom:0;font-size:1.1rem;padding:12px 16px;letter-spacing:.01em}.ptable tbody tr.car-head th span{color:rgba(255,255,255,.85)}
 .ptable tbody tr.car-head:not(:first-child) th{box-shadow:0 -10px 0 var(--paper)}
+
+.btn.wa { background: #0b7a43; border-color: #0b7a43; color: #fff; }

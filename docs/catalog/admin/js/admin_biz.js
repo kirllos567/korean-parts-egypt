@@ -7,7 +7,7 @@ let route = () => {};
 export const setRoute = (fn) => (route = fn);
 
 const Z = {
-  ar: { acct_pay: "تسجيل دفعة على الحساب", acct_note: "الدفعة بتتخصم من إجمالي حساب العميل وبتتوزع على أقدم الفواتير الأول.", statement: "كشف الحساب", st_order: "فاتورة", st_payment: "دفعة", st_debit: "عليه", st_credit: "له", st_balance: "الرصيد", acct_due: "المتبقي على العميل", acct_applied: "اتخصم من الحساب:", nothing_due: "مفيش مبلغ مستحق على العميل ده.", sales: "إجمالي المبيعات", collected: "المدفوعات المحصّلة", outstanding: "أرصدة العملاء المتبقية", unpaid_v: "قيمة الطلبات غير المدفوعة", partial_v: "قيمة الطلبات المدفوعة جزئيًا", partial_rem: "المتبقي على المدفوعة جزئيًا",
+  ar: { accept: "اقبل الطلب وابلغ العميل", accept_note: "القبول بيفتح الواتساب برسالة جاهزة للعميل، وإنت بتدوس إرسال. وحالة الطلب بتتغير عنده في الموقع لوحدها.", wa_accept: "ابعت للعميل إن الطلب اتقبل", wa_edit: "ابعت للعميل التعديلات", wa_cancel: "ابلغ العميل بالإلغاء", wa_open: "كلم العميل واتساب", acct_pay: "تسجيل دفعة على الحساب", acct_note: "الدفعة بتتخصم من إجمالي حساب العميل وبتتوزع على أقدم الفواتير الأول.", statement: "كشف الحساب", st_order: "فاتورة", st_payment: "دفعة", st_debit: "عليه", st_credit: "له", st_balance: "الرصيد", acct_due: "المتبقي على العميل", acct_applied: "اتخصم من الحساب:", nothing_due: "مفيش مبلغ مستحق على العميل ده.", sales: "إجمالي المبيعات", collected: "المدفوعات المحصّلة", outstanding: "أرصدة العملاء المتبقية", unpaid_v: "قيمة الطلبات غير المدفوعة", partial_v: "قيمة الطلبات المدفوعة جزئيًا", partial_rem: "المتبقي على المدفوعة جزئيًا",
     fin: "الملخص المالي", ord: "الطلبات", inv: "المخزون", cus: "العملاء", total_orders: "إجمالي الطلبات", active_p: "المنتجات النشطة", low: "كمية قليلة (١–٢)", out: "نفدت (٠)", notcounted: "الكمية لم تُجرد",
     best: "الأكثر مبيعًا", tot_c: "إجمالي العملاء", new_c: "عملاء جدد", ret_c: "عملاء عائدون", bal_c: "عملاء عليهم رصيد", today: "اليوم", week: "الأسبوع", month: "الشهر", year: "السنة", custom: "فترة مخصصة", from: "من", to: "إلى", show: "عرض",
     qty: "الكمية", revenue: "الإيراد", search: "بحث", order_no: "رقم الطلب", customer: "العميل", all: "الكل", pay_status: "حالة الدفع", ord_status: "حالة الطلب", export: "تصدير CSV", none: "لا توجد بيانات",
@@ -20,7 +20,7 @@ const Z = {
     sales_by_date: "المبيعات حسب التاريخ", payments_by_date: "المدفوعات حسب التاريخ", orders_by_status: "الطلبات حسب الحالة", best_sellers: "الأكثر مبيعًا", outstanding_by_customer: "المتبقي حسب العميل",
     date: "التاريخ", orders: "الطلبات", payments: "الدفعات", exports: "تصدير بيانات", pick_order: "اختر الطلب", no_open: "لا توجد طلبات عليها رصيد.", action: "العملية", when: "الوقت", who: "المستخدم", entity: "العنصر", details: "التفاصيل",
     cancel_warn: "تحذير: الطلب الملغي أو المرتجع حالته نهائية.", paid_note: "تم تسجيل الدفعة.", orig: "الدفعة الأصلية" },
-  en: { acct_pay: "Record payment on account", acct_note: "The payment comes off the customer's total tab and is applied to the oldest invoices first.", statement: "Account statement", st_order: "Invoice", st_payment: "Payment", st_debit: "Debit", st_credit: "Credit", st_balance: "Balance", acct_due: "Customer owes", acct_applied: "Taken off the account:", nothing_due: "This customer owes nothing.", sales: "Total sales", collected: "Payments collected", outstanding: "Outstanding customer balances", unpaid_v: "Unpaid order value", partial_v: "Partially paid order value", partial_rem: "Remaining on partially paid",
+  en: { accept: "Accept order and tell the customer", accept_note: "Accepting opens WhatsApp with a ready message for the customer; you press send. The status also changes on the customer's page by itself.", wa_accept: "Tell the customer it is accepted", wa_edit: "Send the changes to the customer", wa_cancel: "Tell the customer it is cancelled", wa_open: "WhatsApp the customer", acct_pay: "Record payment on account", acct_note: "The payment comes off the customer's total tab and is applied to the oldest invoices first.", statement: "Account statement", st_order: "Invoice", st_payment: "Payment", st_debit: "Debit", st_credit: "Credit", st_balance: "Balance", acct_due: "Customer owes", acct_applied: "Taken off the account:", nothing_due: "This customer owes nothing.", sales: "Total sales", collected: "Payments collected", outstanding: "Outstanding customer balances", unpaid_v: "Unpaid order value", partial_v: "Partially paid order value", partial_rem: "Remaining on partially paid",
     fin: "Financial overview", ord: "Orders", inv: "Inventory", cus: "Customers", total_orders: "Total orders", active_p: "Active products", low: "Low stock (1–2)", out: "Out of stock (0)", notcounted: "Stock not counted yet",
     best: "Best-selling products", tot_c: "Total customers", new_c: "New customers", ret_c: "Returning customers", bal_c: "Customers with a balance", today: "Today", week: "This week", month: "This month", year: "This year", custom: "Custom range", from: "From", to: "To", show: "Show",
     qty: "Qty", revenue: "Revenue", search: "Search", order_no: "Order number", customer: "Customer", all: "All", pay_status: "Payment status", ord_status: "Order status", export: "Export CSV", none: "No data",
@@ -184,9 +184,35 @@ function accountPaymentForm(c, done, onCancel) {
   return form;
 }
 
+// ---- WhatsApp messages to the customer (always in Arabic). The link in them opens the customer's own order page. ----
+const plain = (n) => num(n).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " ج.م";
+function orderChanges(before, now) {
+  if (!before) return [];
+  const id = (i) => i.product_id ?? i.sku, old = new Map(before.items.map((i) => [id(i), i])), out = [];
+  now.items.forEach((i) => {
+    const b = old.get(id(i)); old.delete(id(i));
+    if (!b) return out.push(`اتضاف: ${i.name_ar} × ${i.quantity}`);
+    if (b.quantity !== i.quantity) out.push(`${i.name_ar}: الكمية من ${b.quantity} إلى ${i.quantity}`);
+    if (num(b.unit_price) !== num(i.unit_price)) out.push(`${i.name_ar}: السعر من ${plain(b.unit_price)} إلى ${plain(i.unit_price)}`);
+  });
+  old.forEach((b) => out.push(`اتشال: ${b.name_ar}`));
+  if (num(before.shipping_fee) !== num(now.shipping_fee)) out.push(`التوصيل: ${plain(now.shipping_fee)}`);
+  if (num(before.discount) !== num(now.discount)) out.push(`الخصم: ${plain(now.discount)}`);
+  return out;
+}
+function customerWa(o, kind, changes = []) {
+  const link = o.idempotency_key && o.idempotency_key.length >= 16 ? "\n\nتابع طلبك من هنا:\n" + new URL("../", location.href.split("#")[0]).href + "#o=" + o.idempotency_key : "";
+  const hi = `أهلاً ${o.full_name}،\n`, total = `\nالإجمالي: ${plain(o.total)}`;
+  const body = kind === "accept" ? `طلبك رقم ${o.number} من Abanobco Parts اتقبل ✅ وهنبدأ نجهزه.` + total
+    : kind === "edit" ? `عدّلنا على طلبك رقم ${o.number} من Abanobco Parts:\n` + changes.slice(0, 15).map((c) => "- " + c).join("\n") + (changes.length > 15 ? "\n..." : "") + "\n" + total
+    : kind === "cancel" ? `طلبك رقم ${o.number} من Abanobco Parts اتلغى.` : `بخصوص طلبك رقم ${o.number} من Abanobco Parts:`;
+  const to = String(o.whatsapp || o.phone).replace(/\D/g, "").replace(/^0(?=1)/, "20");
+  return "https://wa.me/" + to + "?text=" + encodeURIComponent(hi + body + link);
+}
+
 // Full edit form for one order: customer details, items (quantity, price, add, remove), discount, delivery, notes.
 function editPanel(o, items, govs, route) {
-  const rows = items.map((i) => ({ id: i.id, sku: i.sku, name: (lang === "ar" ? i.name_ar : i.name_en) || i.name_ar, qty: i.quantity, price: num(i.unit_price) }));
+  const rows = items.map((i) => ({ id: i.id, sku: i.sku, name_ar: i.name_ar, name: (lang === "ar" ? i.name_ar : i.name_en) || i.name_ar, qty: i.quantity, price: num(i.unit_price) }));
   const mk = (v, attrs = {}) => h("input", { value: v ?? "", ...attrs });
   const f = { full_name: mk(o.full_name, { maxLength: 120 }), phone: mk(o.phone, { dir: "ltr", maxLength: 20 }), whatsapp: mk(o.whatsapp, { dir: "ltr", maxLength: 20 }), city: mk(o.city, { maxLength: 120 }), address: mk(o.address, { maxLength: 400 }) };
   const gov = h("select", {}, govs.map((g) => h("option", { value: g.code, selected: g.code === o.governorate_code }, pick(g, "name"))));
@@ -214,7 +240,7 @@ function editPanel(o, items, govs, route) {
     const { data, error } = await sb.from("products").select("id,sku,name_ar,name_en,price,sale_price").or(`name_ar.ilike.%${w}%,name_en.ilike.%${w}%,sku.ilike.%${w}%`).limit(8);
     if (error) return flash(errText(error), "error");
     results.replaceChildren(...(data.length ? data.map((p) => h("p", {}, h("button", { type: "button", class: "btn ghost small-btn", onclick: () => {
-      rows.push({ product_id: p.id, sku: p.sku, name: (lang === "ar" ? p.name_ar : p.name_en) || p.name_ar, qty: 1, price: num(p.sale_price ?? p.price) }); results.replaceChildren(); find.value = ""; draw();
+      rows.push({ product_id: p.id, sku: p.sku, name_ar: p.name_ar, name: (lang === "ar" ? p.name_ar : p.name_en) || p.name_ar, qty: 1, price: num(p.sale_price ?? p.price) }); results.replaceChildren(); find.value = ""; draw();
     } }, "+ " + z("add_item")), " ", bdi(p.sku), " · ", (lang === "ar" ? p.name_ar : p.name_en) || p.name_ar, " · ", EGP(p.sale_price ?? p.price))) : [h("p", { class: "muted" }, z("not_found_p"))]));
   };
   find.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); search(); } });
@@ -227,6 +253,12 @@ function editPanel(o, items, govs, route) {
     const { error } = await sb.rpc("update_order_full", { p_order: o.id, p: { full_name: f.full_name.value, phone: f.phone.value, whatsapp: f.whatsapp.value, governorate_code: gov.value, city: f.city.value, address: f.address.value,
       discount: Number(disc.value || 0), shipping_fee: Number(fee.value || 0), admin_notes: notes.value, items: rows.map((r) => ({ id: r.id, product_id: r.product_id, quantity: r.qty, unit_price: r.price })) } });
     ev.target.disabled = false;
+    if (!error) {
+      const now = { items: rows.map((r) => ({ product_id: r.product_id ?? items.find((i) => i.id === r.id)?.product_id, sku: r.sku, name_ar: r.name_ar, quantity: r.qty, unit_price: r.price })), shipping_fee: num(fee.value), discount: num(disc.value) };
+      const diff = orderChanges({ items, shipping_fee: o.shipping_fee, discount: o.discount }, now);
+      const total = now.items.reduce((s, i) => s + i.quantity * i.unit_price, 0) + now.shipping_fee - now.discount;
+      if (diff.length) window.open(customerWa({ ...o, full_name: f.full_name.value, phone: f.phone.value, whatsapp: f.whatsapp.value, total }, "edit", diff), "_blank", "noopener");
+    }
     flash(error ? errText(error) : a("saved"), error ? "error" : "ok"); if (!error) route();
   };
   return h("div", { class: "panel" }, h("h3", {}, z("edit_order")), h("p", { class: "muted small" }, z("edit_note")),
@@ -245,13 +277,17 @@ export const orderDetail = guard(async (id, params) => {
   const gov = govs.find((g) => g.code === o.governorate_code), remaining = num(o.total) - num(o.amount_paid), closed = ["cancelled", "returned"].includes(o.status);
   const reversed = new Set(pays.filter((p) => p.reverses_id).map((p) => p.reverses_id));
   const note = h("input", { placeholder: a("notes"), maxLength: 300 });
-  const setStatus = async (s) => {
+  const setStatus = async (s, tell) => {
     const msg = ["cancelled", "returned"].includes(s) ? z("cancel_warn") : s === "confirmed" && !o.stock_deducted ? z("confirm_stock") : "";
-    if ((["cancelled", "returned"].includes(s) || msg) && !confirm(z("confirm_cancel") + t(s) + (msg ? "\n" + msg : "") + "?")) return;
+    if ((["cancelled", "returned"].includes(s) || (msg && !tell)) && !confirm(z("confirm_cancel") + t(s) + (msg ? "\n" + msg : "") + "?")) return;
     const { error } = await sb.rpc("set_order_status", { p_order: o.id, p_status: s, p_note: note.value || null });
     if (error) return flash(errText(error), "error");
+    if (tell) window.open(customerWa(o, "accept"), "_blank", "noopener");   // if the browser blocks it, the green button on the order does the same
     flash(a("saved")); route();
   };
+  const changed = orderChanges(o.before_edit, { items, shipping_fee: o.shipping_fee, discount: o.discount });
+  const waKind = o.status === "cancelled" ? "cancel" : o.status === "pending" ? (changed.length ? "edit" : "open") : ["confirmed", "processing"].includes(o.status) ? "accept" : "open";
+  const waBtn = h("a", { class: "btn small-btn wa", href: customerWa(o, waKind, changed), target: "_blank", rel: "noopener" }, z("wa_" + waKind));
   const payBox = h("div", {});
   const openPay = () => payBox.replaceChildren(paymentForm(o, () => route(), () => payBox.replaceChildren()));
   const disc = h("input", { type: "number", step: "0.01", min: "0", value: o.discount, name: "discount" }), fee = h("input", { type: "number", step: "0.01", min: "0", value: o.shipping_fee, name: "fee" });
@@ -270,7 +306,9 @@ export const orderDetail = guard(async (id, params) => {
     h("div", { class: "panel" }, h("h3", {}, z("items")), table(["SKU", t("name_ar"), z("qty"), z("unit"), z("line")], items.map((i) => h("tr", {}, h("td", {}, bdi(i.sku)), h("td", {}, lang === "ar" ? i.name_ar : i.name_en || i.name_ar), h("td", {}, i.quantity), h("td", {}, EGP(i.unit_price)), h("td", {}, EGP(i.unit_price * i.quantity))))),
       h("div", { class: "sums" }, h("p", {}, z("sub"), ": ", EGP(o.subtotal)), h("p", {}, z("fee"), ": ", EGP(o.shipping_fee)), o.discount > 0 && h("p", {}, z("disc"), ": −", EGP(o.discount)),
         h("p", {}, h("strong", {}, z("total"), ": ", EGP(o.total))), h("p", {}, z("paid"), ": ", EGP(o.amount_paid)), h("p", { class: "grand" }, z("balance"), ": ", h("strong", {}, EGP(remaining))))),
-    h("div", { class: "panel" }, h("h3", {}, a("cur_status") + ": " + t(o.status)), note,
+    h("div", { class: "panel" }, h("h3", {}, a("cur_status") + ": " + t(o.status)),
+      h("p", {}, o.status === "pending" && h("button", { class: "btn red", onclick: (e) => { e.target.disabled = true; setStatus("confirmed", true).finally(() => (e.target.disabled = false)); } }, z("accept")), " ", waBtn),
+      o.status === "pending" && h("p", { class: "muted small" }, z("accept_note")), changed.length > 0 && h("ul", { class: "small" }, changed.map((c) => h("li", {}, c))), note,
       h("p", {}, STATUSES.filter((s) => s !== o.status && !closed).map((s) => h("button", { class: "btn ghost small-btn", onclick: () => setStatus(s) }, t(s)), " "), closed && h("span", { class: "muted" }, t("err_final")))),
     h("div", { class: "panel" }, h("h3", {}, z("pay_hist")), !closed && remaining > 0 && h("p", {}, h("button", { class: "btn red", onclick: openPay }, z("record"))), payBox,
       pays.length ? table([t("date"), z("method"), z("amount"), z("ref"), z("pnotes"), z("when"), ""], pays.map((p) => h("tr", { class: p.kind === "reversal" || reversed.has(p.id) ? "struck" : "" },
