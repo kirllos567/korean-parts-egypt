@@ -15,8 +15,6 @@ const I18N = {
     "lang.switch": "العربية",
     "menu.toggle": "Menu",
 
-    "preview.banner": "Preview: the products below are loaded from your Excel price list. The file does not state a currency.",
-
     "hero.badge": "Your trusted Korean spare parts supplier",
     "hero.title": "Genuine spare parts for Korean vehicles",
     "hero.sub": "We specialize in quality parts for Hyundai, Kia, Genesis and SsangYong. Search by item name, car or maker.",
@@ -31,7 +29,7 @@ const I18N = {
     "car.other": "General parts",
     "filter.car": "Car",
     "products.title": "Products",
-    "products.sub": "{n} items from your Excel price list.",
+    "products.sub": "{n} items",
     "fields.title": "Data fields used from your Excel file",
     "fields.maker": "Maker — Excel column B “النوعية”. Brand or quality label, to be confirmed.",
     "fields.name": "Item — Excel column C “الصنف”. The Arabic product name; the car model only exists inside this text.",
@@ -56,7 +54,7 @@ const I18N = {
     "filter.makerAll": "All makers",
     "filter.search": "Search",
     "filter.sort": "Sort by",
-    "sort.sheet": "Original Excel order",
+    "sort.sheet": "Default order",
     "sort.priceAsc": "Price: low to high",
     "sort.priceDesc": "Price: high to low",
     "sort.name": "Name (Arabic A–Z)",
@@ -105,14 +103,12 @@ const I18N = {
     "order.error": "The order could not be sent. Please check the details and try again.",
     "order.stock": "One of the items is no longer available. Please review your quantities.",
     "order.rate": "Too many attempts. Please wait a while and try again.",
-    "form.demo": "Demo mode: the form works, but the message is NOT sent yet. Sending comes when we connect the database.",
+    "form.demo": "Your message was not sent because the connection failed. Please reload the page and try again.",
     "err.name": "Please enter your full name.",
     "err.phone": "Please enter a valid phone number (8 to 15 digits, + allowed).",
     "err.vin": "A VIN has 17 letters and digits (the letters I, O and Q are not used).",
     "err.message": "Please tell us which part you need.",
-    "contact.note": "Contact details will be added here once confirmed.",
-
-    "footer.rights": "© 2026 Abanobco Parts. Preview version.",
+    "footer.rights": "© 2026 Abanobco Parts",
     "footer.note": "Parts compatibility is only confirmed after VIN verification."
   },
 
@@ -125,8 +121,6 @@ const I18N = {
     "nav.skip": "تخطَّ إلى المحتوى الرئيسي",
     "lang.switch": "English",
     "menu.toggle": "القائمة",
-
-    "preview.banner": "معاينة: المنتجات بالأسفل محمّلة من ملف الإكسل الخاص بالأسعار. الملف لا يذكر العملة.",
 
     "hero.badge": "مورّدك الموثوق لقطع الغيار الكورية",
     "hero.title": "قطع غيار أصلية للسيارات الكورية",
@@ -142,7 +136,7 @@ const I18N = {
     "car.other": "قطع عامة / موديل مش محدد",
     "filter.car": "العربية",
     "products.title": "المنتجات",
-    "products.sub": "{n} صنف من ملف الإكسل الخاص بالأسعار.",
+    "products.sub": "{n} صنف",
     "fields.title": "الحقول المستخدمة من ملف الإكسل",
     "fields.maker": "النوعية — العمود B «النوعية». علامة تجارية أو درجة جودة، تحتاج تأكيدًا.",
     "fields.name": "الصنف — العمود C «الصنف». اسم المنتج بالعربية؛ موديل السيارة موجود داخل هذا النص فقط.",
@@ -167,7 +161,7 @@ const I18N = {
     "filter.makerAll": "كل النوعيات",
     "filter.search": "بحث",
     "filter.sort": "ترتيب حسب",
-    "sort.sheet": "ترتيب ملف الإكسل الأصلي",
+    "sort.sheet": "الترتيب الأساسي",
     "sort.priceAsc": "السعر: من الأقل للأعلى",
     "sort.priceDesc": "السعر: من الأعلى للأقل",
     "sort.name": "الاسم (أ – ي)",
@@ -216,14 +210,12 @@ const I18N = {
     "order.error": "الطلب ماتبعتش. راجع البيانات وحاول تاني.",
     "order.stock": "صنف من الطلب مبقاش متاح. راجع الكميات.",
     "order.rate": "محاولات كتير، استنى شوية وحاول تاني.",
-    "form.demo": "وضع تجريبي: النموذج يعمل لكن الرسالة لم تُرسل بعد. الإرسال سيعمل عند ربط قاعدة البيانات.",
+    "form.demo": "رسالتك ماتبعتتش بسبب مشكلة في الاتصال. حدّث الصفحة وحاول تاني.",
     "err.name": "من فضلك اكتب اسمك بالكامل.",
     "err.phone": "من فضلك اكتب رقم هاتف صحيح (من 8 إلى 15 رقمًا، ويُسمح بعلامة +).",
     "err.vin": "رقم الشاسيه (VIN) يتكون من 17 حرفًا ورقمًا (لا تُستخدم الحروف I وO وQ).",
     "err.message": "من فضلك اكتب القطعة المطلوبة.",
-    "contact.note": "ستتم إضافة بيانات التواصل هنا بعد تأكيدها.",
-
-    "footer.rights": "© 2026 Abanobco Parts. نسخة معاينة.",
+    "footer.rights": "© 2026 Abanobco Parts",
     "footer.note": "لا يتم تأكيد توافق القطعة إلا بعد التحقق من رقم الشاسيه."
   }
 };
