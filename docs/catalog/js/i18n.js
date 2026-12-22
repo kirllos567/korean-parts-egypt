@@ -22,7 +22,6 @@ const I18N = {
     "search.placeholder": "Search: item name or maker…",
     "search.button": "Search",
     "hero.point1": "Korean vehicle specialists",
-    "hero.point2": "VIN-based compatibility check",
     "hero.point3": "Arabic & English support",
 
     "makers.title": "Shop by car",
@@ -69,13 +68,12 @@ const I18N = {
     "why.2.title": "Genuine parts",
     "why.2.text": "We specialize in genuine car parts from Korea.",
     "why.3.title": "Check before you buy",
-    "why.3.text": "Send us your VIN / chassis number and we will confirm compatibility before you order.",
+    "why.3.text": "Tell us your car model and year and we will confirm the part fits before you order.",
 
     "contact.title": "Contact us",
-    "contact.sub": "Send an inquiry about a part or a VIN / chassis compatibility check.",
+    "contact.sub": "Send an inquiry about any part you need.",
     "form.name": "Full name",
     "form.phone": "Phone number",
-    "form.vin": "VIN / chassis number (optional)",
     "form.message": "Which part do you need?",
     "form.submit": "Send an inquiry",
     "form.fixErrors": "Please correct the highlighted fields.",
@@ -106,10 +104,8 @@ const I18N = {
     "form.demo": "Your message was not sent because the connection failed. Please reload the page and try again.",
     "err.name": "Please enter your full name.",
     "err.phone": "Please enter a valid phone number (8 to 15 digits, + allowed).",
-    "err.vin": "A VIN has 17 letters and digits (the letters I, O and Q are not used).",
     "err.message": "Please tell us which part you need.",
-    "footer.rights": "© 2026 Abanobco Parts",
-    "footer.note": "Parts compatibility is only confirmed after VIN verification."
+    "footer.rights": "© 2026 Abanobco Parts"
   },
 
   ar: {
@@ -129,7 +125,6 @@ const I18N = {
     "search.placeholder": "ابحث: اسم الصنف أو العربية أو النوعية…",
     "search.button": "بحث",
     "hero.point1": "متخصصون في السيارات الكورية",
-    "hero.point2": "التأكد من التوافق برقم الشاسيه",
     "hero.point3": "دعم بالعربية والإنجليزية",
 
     "makers.title": "تسوّق حسب العربية",
@@ -176,13 +171,12 @@ const I18N = {
     "why.2.title": "قطع أصلية",
     "why.2.text": "نتخصص في قطع غيار السيارات الأصلية من كوريا.",
     "why.3.title": "تأكد قبل الشراء",
-    "why.3.text": "أرسل لنا رقم الشاسيه (VIN) وسنؤكد لك التوافق قبل الطلب.",
+    "why.3.text": "ابعت لنا موديل العربية وسنة الصنع ونأكدلك إن القطعة مناسبة قبل الطلب.",
 
     "contact.title": "تواصل معنا",
-    "contact.sub": "أرسل استفسارًا عن قطعة أو للتأكد من التوافق برقم الشاسيه.",
+    "contact.sub": "أرسل استفسارًا عن أي قطعة محتاجها.",
     "form.name": "الاسم بالكامل",
     "form.phone": "رقم الهاتف",
-    "form.vin": "رقم الشاسيه / VIN (اختياري)",
     "form.message": "ما هي القطعة المطلوبة؟",
     "form.submit": "إرسال الاستفسار",
     "form.fixErrors": "من فضلك صحّح الحقول المميزة.",
@@ -213,9 +207,7 @@ const I18N = {
     "form.demo": "رسالتك ماتبعتتش بسبب مشكلة في الاتصال. حدّث الصفحة وحاول تاني.",
     "err.name": "من فضلك اكتب اسمك بالكامل.",
     "err.phone": "من فضلك اكتب رقم هاتف صحيح (من 8 إلى 15 رقمًا، ويُسمح بعلامة +).",
-    "err.vin": "رقم الشاسيه (VIN) يتكون من 17 حرفًا ورقمًا (لا تُستخدم الحروف I وO وQ).",
     "err.message": "من فضلك اكتب القطعة المطلوبة.",
-    "footer.rights": "© 2026 Abanobco Parts",
-    "footer.note": "لا يتم تأكيد توافق القطعة إلا بعد التحقق من رقم الشاسيه."
+    "footer.rights": "© 2026 Abanobco Parts"
   }
 };

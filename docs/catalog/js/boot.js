@@ -39,6 +39,6 @@
             });
             PRODUCTS.splice.apply(PRODUCTS, [0, PRODUCTS.length].concat(rows));
         }
-        return loadScript("./js/app.js");
-    }).then(function () { return loadScript("./js/orders.js"); });
+        return loadScript("./js/app.js?v=3");
+    }).then(function () { return loadScript("./js/orders.js?v=3"); });
 })();

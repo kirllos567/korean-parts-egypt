@@ -408,7 +408,6 @@ function validateInquiry() {
     const errors = {};
     const name = $("fName").value.trim();
     const phone = $("fPhone").value.trim();
-    const vin = $("fVin").value.trim().toUpperCase();
     const message = $("fMessage").value.trim();
 
     if (name.length < 2) errors.name = "err.name";
@@ -416,15 +415,12 @@ function validateInquiry() {
     const phoneDigits = phone.replace(/[\s\-().]/g, "");
     if (!/^\+?\d{8,15}$/.test(phoneDigits)) errors.phone = "err.phone";
 
-    // VIN is optional, but if typed it must be 17 chars from A-Z/0-9 without I, O, Q.
-    if (vin !== "" && !/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) errors.vin = "err.vin";
-
     if (message.length < 3) errors.message = "err.message";
     return errors;
 }
 
-const FIELD_IDS = { name: "fName", phone: "fPhone", vin: "fVin", message: "fMessage" };
-const ERROR_IDS = { name: "eName", phone: "ePhone", vin: "eVin", message: "eMessage" };
+const FIELD_IDS = { name: "fName", phone: "fPhone", message: "fMessage" };
+const ERROR_IDS = { name: "eName", phone: "ePhone", message: "eMessage" };
 
 function renderFormView() {
     Object.keys(FIELD_IDS).forEach((field) => {
@@ -445,7 +441,6 @@ function renderFormView() {
 
 function submitInquiry(event) {
     event.preventDefault();
-    $("fVin").value = $("fVin").value.toUpperCase();
     formView.errors = validateInquiry();
     const firstBad = Object.keys(formView.errors)[0];
 
@@ -459,11 +454,10 @@ function submitInquiry(event) {
             renderFormView();
             return;
         }
-        const vin = $("fVin").value.trim();
         const phone = $("fPhone").value.replace(/\s+/g, "");
         formView.status = { type: "notice", key: "form.sending" };
         renderFormView();
-        window.SB.rpc("submit_inquiry", { p: { kind: vin ? "vin" : "part", full_name: $("fName").value.trim(), phone: phone, vin: vin, message: $("fMessage").value.trim() } })
+        window.SB.rpc("submit_inquiry", { p: { kind: "part", full_name: $("fName").value.trim(), phone: phone, message: $("fMessage").value.trim() } })
             .then(({ error }) => {
                 if (error) {
                     formView.status = { type: "error", key: /rate_limited/.test(error.message || "") ? "form.rate" : "form.sendError" };
