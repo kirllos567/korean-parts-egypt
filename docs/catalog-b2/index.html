@@ -65,7 +65,8 @@
                 <!-- 3D brake assembly, drawn by js/stage.js -->
                 <div class="stage" id="stage">
                     <canvas aria-hidden="true"></canvas>
-                    <p class="stage-hint" data-i18n="hero.hint">Drag the brake disc to spin it</p>
+                    <span class="stage-tag" id="stageTag" aria-hidden="true" hidden></span>
+                    <p class="stage-hint" data-i18n="hero.hint">Point at a part to enlarge it, drag to spin</p>
                 </div>
             </div>
         </section>
@@ -199,6 +200,7 @@
     <script src="./js/data.js"></script>
     <script src="./js/i18n.js?v=3"></script>
     <script src="./js/stage.js"></script>
+    <script src="./js/motion.js"></script>
     <script src="./js/boot.js?v=3"></script>
 </body>
 </html>
