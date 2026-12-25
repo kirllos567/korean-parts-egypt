@@ -94,6 +94,16 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 @keyframes ticker-rtl { to { transform: translateX(50%); } }
 html[dir="rtl"] .ticker-track { animation-name: ticker-rtl; }
 
+/* White header, same family as the product table: white, graphite, green under the mouse. No orange or blue. */
+.b2-note { background: #2b2e34; color: #fff; }
+.site-header { color: #16181c; background: linear-gradient(#fff, #eceef1); box-shadow: 0 5px 0 #a9aeb6, 0 14px 26px rgba(2,5,20,.45); }
+.site-header .logo-mark { color: #fff; background: linear-gradient(#5a606a, #2b2e34 60%); box-shadow: inset 0 1px 0 #9aa1ac, 0 5px 0 #121417; }
+.site-header .logo-text small { color: #5b6068; }
+.site-header .main-nav a:hover { color: #00734f; }
+.site-header .lang-btn, .site-header .menu-toggle { --hi: #5a606a; --top: #363a42; --under: #121417; color: #fff; }
+.site-header .menu-toggle span { background: #fff; }
+.site-header :focus-visible { outline-color: #00734f; }
+
 /* ---------- hero ---------- */
 .hero { position: relative; overflow: clip; background: linear-gradient(var(--deep), #0c1a4a 78%, var(--ground)); }
 .hero .container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; gap: 12px; min-height: min(720px, calc(100vh - 110px)); }
@@ -263,9 +273,9 @@ html[dir="rtl"] input[dir="ltr"] { text-align: right; }
 /* ---------- tablet and phone ---------- */
 @media (max-width: 900px) {
     .menu-toggle { display: block; }
-    .main-nav { display: none; position: absolute; inset-inline: 0; top: 100%; margin: 0; padding: 8px 24px 16px; flex-direction: column; align-items: stretch; gap: 0; background: #111d4b; box-shadow: 0 5px 0 var(--deep); }
+    .main-nav { display: none; position: absolute; inset-inline: 0; top: 100%; margin: 0; padding: 8px 24px 16px; flex-direction: column; align-items: stretch; gap: 0; background: #fff; box-shadow: 0 5px 0 #a9aeb6; }
     .main-nav.open { display: flex; }
-    .main-nav a { padding: 13px 0; border-bottom: 1px solid var(--line); }
+    .main-nav a { padding: 13px 0; border-bottom: 1px solid #d9dce0; }
     .logo { margin-inline-end: auto; }
     .logo-text small { width: 200px; }
     .hero .container { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; }
