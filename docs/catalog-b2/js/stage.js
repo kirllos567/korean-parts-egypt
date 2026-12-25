@@ -3,7 +3,7 @@
  * Plain WebGL, no library. Every part is built here from simple shapes (rings, cylinders, boxes).
  *
  *   Drag it      -> the disc spins, and glows hot when it is fast
- *   Point at it  -> that part grows, comes forward and shows its name; the others go darker (on a phone: tap a part)
+ *   Point at it  -> that part grows, comes forward and shows its name; the others fade (on a phone: tap a part)
  *   Scroll down  -> the parts move further apart
  *
  * If the browser has no WebGL the area simply stays empty and the page works as usual.
@@ -112,12 +112,12 @@
     // ---------- 3. Light and metal (runs on the graphics chip) ----------
     var VS = "attribute vec3 p,n;uniform mat4 M,P;varying vec3 o,w,N,X;uniform mat3 R;void main(){vec4 q=M*vec4(p,1.);o=p;w=q.xyz;N=R*n;X=R*vec3(0,0,1);gl_Position=P*q;}";
     var FS = "precision highp float;varying vec3 o,w,N,X;uniform float mat,heat,on,dim,pick;uniform mat3 R;" +
-        // The studio around the part: dark blue room, one big soft light above, two strips, a warm floor.
-        "vec3 room(vec3 d,float s){vec3 c=mix(vec3(.012,.025,.09),vec3(.09,.17,.42),smoothstep(-1.,1.,d.y));" +
+        // The studio around the part: neutral gray room, one big soft light above, two strips, a floor that turns warm when the disc is hot.
+        "vec3 room(vec3 d,float s){vec3 c=mix(vec3(.05,.052,.057),vec3(.4,.41,.43),smoothstep(-1.,1.,d.y));" +
         "c+=vec3(.92,.97,1.)*1.9*smoothstep(.62-s,.80+s,dot(d,normalize(vec3(-.45,.75,.5))));" +
-        "c+=vec3(.45,.72,1.)*1.5*smoothstep(.16+s,.0,abs(d.x-.78))*smoothstep(-.7,.3,d.y);" +
-        "c+=vec3(.35,.55,1.)*.9*smoothstep(.12+s,.0,abs(d.x+.86));" +
-        "c+=vec3(1.,.36,.1)*(.25+heat*.9)*smoothstep(.25,1.,-d.y);return c;}" +
+        "c+=vec3(.95,.97,1.)*1.4*smoothstep(.16+s,.0,abs(d.x-.78))*smoothstep(-.7,.3,d.y);" +
+        "c+=vec3(.9,.93,1.)*.8*smoothstep(.12+s,.0,abs(d.x+.86));" +
+        "c+=(vec3(.3)+vec3(1.,.36,.1)*heat*.8)*smoothstep(.25,1.,-d.y);return c;}" +
         "void main(){float r=length(o.xy),a=atan(o.y,o.x);" +
         "if(mat==1.){for(int i=0;i<3;i++){float f=float(i),q=.67+f*.115,g=6.2831853/14.,b=mod(a-f*.16+g*.5+12.566,g)-g*.5;if(length(vec2(r-q,b*q))<.0222&&abs(o.z)>.03&&N!=vec3(0.)&&abs(dot(normalize(N),normalize(X)))>.5)discard;}}" +
         "if(mat==2.&&o.z>.17){float g=6.2831853/5.,b=mod(a+g*.5+12.566,g)-g*.5;if(length(vec2(r-.33,b*.33))<.043)discard;}" +
@@ -127,14 +127,14 @@
         "float line=.86+.14*sin(r*420.)*sin(r*97.);c=room(k,.22)*vec3(.55,.58,.64);" +
         "vec3 h1=normalize(v+normalize(vec3(-.45,.75,.5))),h2=normalize(v+normalize(vec3(.9,.15,.45)));" +
         "float s1=pow(sqrt(max(0.,1.-dot(t,h1)*dot(t,h1))),70.),s2=pow(sqrt(max(0.,1.-dot(t,h2)*dot(t,h2))),50.);" +
-        "c=mix(c,(vec3(.05,.075,.15)+vec3(.95,.98,1.)*s1*1.15+vec3(.4,.65,1.)*s2*.8)*line,face);" +
+        "c=mix(c,(vec3(.3,.31,.33)+vec3(.95,.97,1.)*s1*1.2+vec3(.85,.9,1.)*s2*.7)*line,face);" +
         "float z=smoothstep(.56,.72,r)*smoothstep(1.02,.86,r),e=heat*(.35+.65*z);c+=vec3(1.,.22,.03)*e*1.5+vec3(1.,.62,.2)*e*e*1.3;}" +
-        "else if(mat==2.)c=room(k,.45)*vec3(.24,.27,.34)+vec3(.02,.03,.06)+vec3(1.,.2,.03)*heat*.22*smoothstep(.3,.56,r);" +
-        "else if(mat==3.){float d=max(dot(m,normalize(vec3(-.45,.75,.5))),0.),d2=max(dot(m,normalize(vec3(.9,.15,.45))),0.);c=vec3(1.,.27,.05)*(.24+1.25*d+.5*d2)+room(k,.06)*(.05+.5*fr);}" +
+        "else if(mat==2.)c=room(k,.45)*vec3(.36,.37,.4)+vec3(.02)+vec3(1.,.2,.03)*heat*.22*smoothstep(.3,.56,r);" +
+        "else if(mat==3.){float d=max(dot(m,normalize(vec3(-.45,.75,.5))),0.),d2=max(dot(m,normalize(vec3(.9,.15,.45))),0.);c=vec3(.0,.44,.29)*(.24+1.25*d+.5*d2)+room(k,.06)*(.05+.5*fr);}" +
         "else if(mat==5.){float d=max(dot(m,normalize(vec3(-.45,.75,.5))),0.),q=fract(sin(dot(floor(o*90.),vec3(12.99,78.23,37.72)))*43758.5);c=vec3(.2,.21,.25)*(.35+1.1*d)*(.72+.56*q);c+=step(.965,q)*vec3(.35,.3,.24)*(.3+d);}" +
         "else if(mat==4.)c=room(k,.03)*vec3(.95,.97,1.);" +
         "else c=room(k,.12)*vec3(.66,.7,.78);" +
-        "c+=vec3(.3,.55,1.)*fr*.35;c*=(1.+.3*on)*(1.-.62*dim);c+=vec3(.55,.8,1.)*pow(1.-max(dot(m,v),0.),2.5)*on*.9;c=1.-exp(-c*1.35);gl_FragColor=vec4(c,1.);}";
+        "c+=vec3(.5)*fr*.3;c*=(1.+.3*on);c+=vec3(.6)*pow(1.-max(dot(m,v),0.),2.5)*on*.5;c=1.-exp(-c*1.35);c=mix(c,vec3(dot(c,vec3(.33))*.25+.68),dim*.8);gl_FragColor=vec4(c,1.);}";
     function shader(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; }
     var prog, loc;
     function setup() {
@@ -151,7 +151,7 @@
     }
 
     // ---------- 4. Movement ----------
-    var angle = 0.4, speed = still ? 0 : 15, heat = still ? 0.35 : 0.9, open = still ? 0.8 : 0, tiltX = 0, tiltY = 0, aimX = 0, aimY = 0, last = 0, born = 0, seen = true, running = false;
+    var angle = 0.4, speed = still ? 0 : 6, heat = 0, open = still ? 0.8 : 0, tiltX = 0, tiltY = 0, aimX = 0, aimY = 0, last = 0, born = 0, seen = true, running = false;
 
     // ---- The part under the mouse (or finger) ----
     var mouse = null, chosen = -1, tag = document.getElementById("stageTag"), tapTimer = 0;
@@ -216,8 +216,8 @@
         var idle = still ? 0 : chosen >= 0 ? 0.1 : 0.35;      // slows down while you look at a part
         speed += (idle - speed) * (1 - Math.exp(-dt * 1.1));
         angle += speed * dt;
-        var want = Math.min(1, Math.abs(speed) / 11);
-        heat += (Math.max(0.1, want) - heat) * (1 - Math.exp(-dt * (want > heat ? 5 : 0.75)));
+        var want = Math.max(0, Math.min(1, (Math.abs(speed) - 6) / 8));      // hot only after a real spin
+        heat += (want - heat) * (1 - Math.exp(-dt * (want > heat ? 5 : 0.75)));
         if (!still && now - born > 700) open += (0.8 - open) * (1 - Math.exp(-dt * 2.6));
         tiltX += (aimX - tiltX) * (1 - Math.exp(-dt * 5)); tiltY += (aimY - tiltY) * (1 - Math.exp(-dt * 5));
         var moving = false;
