@@ -65,13 +65,13 @@
     function around(n, r, fn) { for (var k = 0; k < n; k++) { var a = TAU * k / n; fn(Math.cos(a) * r, Math.sin(a) * r, a); } }
 
     // ---------- 2. The parts ----------
-    // mat: 0 steel, 1 brake disc, 2 dark casting, 3 paint, 4 mirror. slide: how far it moves along the axle when the parts open.
+    // mat: 0 steel, 1 brake disc, 2 dark casting, 3 paint, 4 mirror, 5 brake lining. slide: how far it moves along the axle when the parts open.
     var parts = [];
     // group: pieces that light up and grow together. at: the point a piece grows from.
-    var GROUPS = [{ name: "disc", grow: 0.13 }, { name: "hub", grow: 0.4 }, { name: "nut", grow: 0.75 }, { name: "bearing", grow: 0.42 }, { name: "caliper", grow: 0.24 }];
+    var GROUPS = [{ name: "disc", grow: 0.13 }, { name: "hub", grow: 0.4 }, { name: "nut", grow: 0.75 }, { name: "bearing", grow: 0.42 }, { name: "pads", grow: 0.28 }];
     GROUPS.forEach(function (g) { g.on = 0; });
     function part(group, at, mat, slide, spins, build, out) { var m = new Mesh(); build(m); parts.push({ group: group, at: at, mesh: m, mat: mat, slide: slide, spins: spins, out: out || 0 }); }
-    var CAL = [Math.cos(1.17) * 0.88, Math.sin(1.17) * 0.88, 0];
+    var PAD = [Math.cos(1.17) * 0.81, Math.sin(1.17) * 0.81];
 
     part(0, [0, 0, 0], 1, 0.12, true, function (m) {
         m.turn(ring(0.55, 1, 0.032, 0.075, 0.008), 120).turn(ring(0.55, 1, -0.075, -0.032, 0.008), 120);
@@ -93,15 +93,21 @@
     });
     part(3, [0, 0, -0.23], 0, -1.15, false, function (m) { m.turn(ring(0.37, 0.45, -0.34, -0.12, 0.014), 80); });
     part(3, [0, 0, -0.23], 4, -1.15, true, function (m) { m.turn(ring(0.2, 0.265, -0.34, -0.12, 0.012), 64); around(13, 0.318, function (x, y) { m.ball(x, y, -0.23, 0.058); }); });
-    part(4, CAL, 3, 0.12, false, function (m) {     // caliper over the edge of the disc
-        var a = { a0: 0.62, a1: 1.72 };
-        m.turn(ring(0.64, 1.13, 0.115, 0.25, 0.03), 44, a).turn(ring(0.64, 1.13, -0.25, -0.115, 0.03), 44, a);
-        m.turn(ring(1.04, 1.15, -0.235, 0.235, 0.03), 12, { a0: 0.62, a1: 0.86 }).turn(ring(1.04, 1.15, -0.235, 0.235, 0.03), 12, { a0: 1.48, a1: 1.72 }).turn(ring(1.04, 1.15, -0.235, 0.235, 0.03), 10, { a0: 1.08, a1: 1.26 });
-        [0.9, 1.44].forEach(function (t) { m.turn(rod(0.125, 0.24, 0.3, 0.02), 40, { cx: Math.cos(t) * 0.87, cy: Math.sin(t) * 0.87 }); });
-    }, 0.34);
-    part(4, CAL, 4, 0.12, false, function (m) {     // caliper bolts
-        [0.9, 1.44].forEach(function (t) { m.turn(rod(0.05, 0.29, 0.335, 0.012), 6, { cx: Math.cos(t) * 0.87, cy: Math.sin(t) * 0.87, flat: true }); });
-    }, 0.34);
+    // Brake pads, one on each side of the disc: gray lining in two blocks, on a painted steel plate with two ears.
+    function pad(side, slide, out) {
+        var at = [PAD[0], PAD[1], side * 0.15];
+        function flat(r0, r1, z0, z1, b) { return side > 0 ? ring(r0, r1, z0, z1, b) : ring(r0, r1, -z1, -z0, b); }
+        part(4, at, 5, slide, false, function (m) {
+            m.turn(flat(0.63, 0.99, 0.08, 0.175, 0.014), 18, { a0: 0.73, a1: 1.145 }).turn(flat(0.63, 0.99, 0.08, 0.175, 0.014), 18, { a0: 1.195, a1: 1.61 });
+        }, out);
+        part(4, at, 3, slide, false, function (m) {
+            m.turn(flat(0.6, 1.02, 0.172, 0.215, 0.01), 40, { a0: 0.68, a1: 1.66 }).turn(flat(0.72, 0.86, 0.172, 0.215, 0.01), 6, { a0: 0.56, a1: 0.7 }).turn(flat(0.72, 0.86, 0.172, 0.215, 0.01), 6, { a0: 1.64, a1: 1.78 });
+        }, out);
+        part(4, at, 4, slide, false, function (m) {      // two rivets
+            [0.94, 1.4].forEach(function (t) { m.turn(side > 0 ? rod(0.035, 0.21, 0.228, 0.008) : ring(0, 0.035, -0.228, -0.21, 0.008), 24, { cx: Math.cos(t) * 0.81, cy: Math.sin(t) * 0.81 }); });
+        }, out);
+    }
+    pad(1, 0.62, 0.2); pad(-1, -0.5, 0.36);
 
     // ---------- 3. Light and metal (runs on the graphics chip) ----------
     var VS = "attribute vec3 p,n;uniform mat4 M,P;varying vec3 o,w,N,X;uniform mat3 R;void main(){vec4 q=M*vec4(p,1.);o=p;w=q.xyz;N=R*n;X=R*vec3(0,0,1);gl_Position=P*q;}";
@@ -125,6 +131,7 @@
         "float z=smoothstep(.56,.72,r)*smoothstep(1.02,.86,r),e=heat*(.35+.65*z);c+=vec3(1.,.22,.03)*e*1.5+vec3(1.,.62,.2)*e*e*1.3;}" +
         "else if(mat==2.)c=room(k,.45)*vec3(.24,.27,.34)+vec3(.02,.03,.06)+vec3(1.,.2,.03)*heat*.22*smoothstep(.3,.56,r);" +
         "else if(mat==3.){float d=max(dot(m,normalize(vec3(-.45,.75,.5))),0.),d2=max(dot(m,normalize(vec3(.9,.15,.45))),0.);c=vec3(1.,.27,.05)*(.24+1.25*d+.5*d2)+room(k,.06)*(.05+.5*fr);}" +
+        "else if(mat==5.){float d=max(dot(m,normalize(vec3(-.45,.75,.5))),0.),q=fract(sin(dot(floor(o*90.),vec3(12.99,78.23,37.72)))*43758.5);c=vec3(.2,.21,.25)*(.35+1.1*d)*(.72+.56*q);c+=step(.965,q)*vec3(.35,.3,.24)*(.3+d);}" +
         "else if(mat==4.)c=room(k,.03)*vec3(.95,.97,1.);" +
         "else c=room(k,.12)*vec3(.66,.7,.78);" +
         "c+=vec3(.3,.55,1.)*fr*.35;c*=(1.+.3*on)*(1.-.62*dim);c+=vec3(.55,.8,1.)*pow(1.-max(dot(m,v),0.),2.5)*on*.9;c=1.-exp(-c*1.35);gl_FragColor=vec4(c,1.);}";
@@ -181,7 +188,7 @@
             // (while finding the part, the small nuts count as bigger, so they are easy to hit)
             parts.forEach(function (p) {
                 var g = GROUPS[p.group], size = (1 + g.grow * g.on) * (picking && p.group === 2 ? 2.2 : 1), t = p.spins ? angle : 0, c = Math.cos(t), s = Math.sin(t), Rm = [], S, T, k;
-                // The caliper makes room when the disc grows. A chosen part also comes a little toward the viewer.
+                // The pads make room when the disc grows. A chosen part also comes a little toward the viewer.
                 var z = p.slide * spread, u = p.out * spread + (p.group === 4 ? GROUPS[0].on * 0.16 : 0), ox = u * Math.cos(1.17), oy = u * Math.sin(1.17);
                 for (k = 0; k < 3; k++) Rm[k] = A[k] * c + B[k] * s;
                 for (k = 0; k < 3; k++) Rm[3 + k] = -A[k] * s + B[k] * c;
