@@ -21,6 +21,7 @@ const I18N = {
     "search.label": "Search items",
     "search.placeholder": "Search: item name or maker…",
     "search.button": "Search",
+    "hero.hint": "Drag the brake disc to spin it",
     "hero.point1": "Korean vehicle specialists",
     "hero.point3": "Arabic & English support",
 
@@ -164,6 +165,7 @@ const I18N = {
     "search.label": "ابحث عن صنف",
     "search.placeholder": "ابحث: اسم الصنف أو العربية أو النوعية…",
     "search.button": "بحث",
+    "hero.hint": "اسحب ديسك الفرامل ولفّه",
     "hero.point1": "متخصصون في السيارات الكورية",
     "hero.point3": "دعم بالعربية والإنجليزية",
 
