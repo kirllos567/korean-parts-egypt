@@ -106,6 +106,8 @@ html[dir="rtl"] .ticker-track { animation-name: ticker-rtl; }
 .stage-hint { position: absolute; bottom: 18px; inset-inline: 0; text-align: center; margin: 0; font-size: 14px; color: var(--soft); pointer-events: none; }
 .stage-tag { position: absolute; top: 0; left: 0; pointer-events: none; padding: 9px 16px; border-radius: 9px; font-weight: 700; font-size: 17px; white-space: nowrap; color: var(--deep); background: linear-gradient(#fff, var(--ice)); box-shadow: 0 5px 0 #4a74bd, 0 16px 24px rgba(2,5,20,.55); }
 .no-3d .stage-hint { display: none; }
+.no-3d { background: url("./img/brake.webp") center / contain no-repeat; background-size: min(78%, 520px) auto; }   /* old devices without 3D see a still picture */
+@media (max-width: 900px) { .no-3d { background-size: auto 88%; } }
 
 .search-form { display: flex; gap: 10px; max-width: 580px; padding: 10px; padding-bottom: 14px; border-radius: 16px; background: linear-gradient(var(--face-hi), var(--face)); box-shadow: inset 0 1px 0 var(--edge), 0 10px 0 var(--side), 0 28px 40px rgba(2,5,20,.55); }
 .search-form input { flex: 1; min-width: 0; }
