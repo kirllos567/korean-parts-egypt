@@ -8,3 +8,7 @@ done
 sed -i -E "s#(src=\"js/app\.js)(\?v=[A-Za-z0-9]+)?\"#\1?v=$V\"#" "$D/index.html" "$D/catalog/admin/index.html"
 # Site B: plain scripts and the stylesheet
 sed -i -E "s#(\"(\./)?(js/[a-z0-9_]+\.js|css/app\.css|style\.css))(\?v=[A-Za-z0-9]+)?\"#\1?v=$V\"#g" "$D/catalog/index.html" "$D/catalog/admin/index.html" "$D/catalog/js/boot.js"
+# Site B2 (design experiment), only while its folder exists
+if [ -d "$D/catalog-b2" ]; then
+  sed -i -E "s#(\"(\./)?(js/[a-z0-9_]+\.js|style\.css))(\?v=[A-Za-z0-9]+)?\"#\1?v=$V\"#g" "$D/catalog-b2/index.html" "$D/catalog-b2/js/boot.js"
+fi
