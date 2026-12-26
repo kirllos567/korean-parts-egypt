@@ -12,7 +12,7 @@ async function render() {
   await admin.session();
   const [, page, id] = seg;
   const view = !page ? biz.dashboard(params) : page === "login" ? admin.login() : page === "orders" ? biz.orders(params) : page === "order" ? biz.orderDetail(id, params)
-    : page === "customers" ? biz.customers(params) : page === "customer" ? biz.customerDetail(id) : page === "reports" ? biz.reports(params) : page === "invoice" ? biz.invoice(id, params) : page === "audit" ? biz.auditPage()
+    : page === "customers" ? biz.customers(params) : page === "customer" ? biz.customerDetail(id) : page === "reports" ? biz.reports(params) : page === "invoice" ? biz.invoice(id, params) : page === "audit" ? biz.auditPage() : page === "logins" ? biz.loginsPage()
     : page === "products" ? admin.products(params) : page === "product" ? admin.productForm(id || "new") : page === "inquiries" ? admin.inquiries(params)
     : page === "count" ? admin.count(params) : page === "import" ? admin.importPage() : page === "pages" ? admin.pagesAdmin() : page === "settings" ? admin.settingsPage() : null;
   const el = await view;

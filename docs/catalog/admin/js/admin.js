@@ -3,13 +3,13 @@ import { sb, h, t, lang, pick, pname, settings, money, date, errText, flash, set
 export const go = (hash) => { location.hash = hash; };
 export const qs = (o) => { const p = new URLSearchParams(); Object.entries(o).forEach(([k, v]) => v !== "" && v != null && p.set(k, v)); const s = p.toString(); return s ? "?" + s : ""; };
 const AD = {
-  ar: { customers: "العملاء", reports: "التقارير", audit: "سجل العمليات", dash: "الرئيسية", orders: "الطلبات", products: "المنتجات", inquiries: "الطلبات الخاصة والرسائل", imp: "استيراد الجرد", count: "جرد الكميات", settings: "الإعدادات", content: "الصفحات", signout: "خروج",
+  ar: { customers: "العملاء", reports: "التقارير", audit: "سجل العمليات", logins: "سجل الدخول والأجهزة", dash: "الرئيسية", orders: "الطلبات", products: "المنتجات", inquiries: "الطلبات الخاصة والرسائل", imp: "استيراد الجرد", count: "جرد الكميات", settings: "الإعدادات", content: "الصفحات", signout: "خروج",
     notstaff: "الحساب ده مش مسجل كموظف. اطلب من المالك يضيفك.", newo: "طلبات جديدة", newi: "رسائل جديدة", lowc: "كمية قليلة (٢ أو أقل)", unc: "منتجات الكمية بتاعتها لسه متعدّتش",
     none: "مفيش بيانات", edit: "تعديل", newp: "منتج جديد", saved: "اتحفظ.", saving: "جاري الحفظ…", delc: "تأكيد", shipping_fees: "مصاريف الشحن حسب المحافظة", cats: "التصنيفات",
     publish: "إعلان الأسعار للعملاء", publish_warn: "الأسعار هتظهر للعملاء ويبقى ممكن الطلب. اتأكد إن الأسعار والكميات صحيحة.", hide_prices: "إخفاء الأسعار", published: "الأسعار معلنة", hidden: "الأسعار مخفية",
     pick_file: "اختار ملف الجرد (Excel)", preview: "معاينة", commit: "تنفيذ الاستيراد", img_upload: "رفع صور", set_stock: "الكمية المعدودة", save_counts: "حفظ الكميات", notes: "ملاحظات داخلية",
     cur_status: "الحالة الحالية", pay: "حالة الدفع", cust: "العميل", staff_only: "للمالك فقط", needs_review: "محتاج مراجعة", price_orig: "السعر", sku: "الكود" },
-  en: { customers: "Customers", reports: "Reports", audit: "Audit log", dash: "Dashboard", orders: "Orders", products: "Products", inquiries: "Requests & messages", imp: "Import inventory", count: "Stock count", settings: "Settings", content: "Pages", signout: "Sign out",
+  en: { customers: "Customers", reports: "Reports", audit: "Audit log", logins: "Logins & devices", dash: "Dashboard", orders: "Orders", products: "Products", inquiries: "Requests & messages", imp: "Import inventory", count: "Stock count", settings: "Settings", content: "Pages", signout: "Sign out",
     notstaff: "This account is not registered as staff. Ask the owner to add you.", newo: "New orders", newi: "New messages", lowc: "Low stock (2 or fewer)", unc: "Products with no stock count yet",
     none: "No data", edit: "Edit", newp: "New product", saved: "Saved.", saving: "Saving…", delc: "Confirm", shipping_fees: "Shipping fee by governorate", cats: "Categories",
     publish: "Publish prices to customers", publish_warn: "Prices become visible to customers and ordering opens. Make sure prices and stock counts are correct.", hide_prices: "Hide prices", published: "Prices are published", hidden: "Prices are hidden",
@@ -21,16 +21,27 @@ let me = null; // { user, role }
 export const STATUSES = ["pending", "confirmed", "processing", "ready_for_delivery", "shipped", "delivered", "cancelled", "returned"];
 export const isOwner = () => me?.role === "owner";
 
+// Once each time the admin is opened: the database notes who, when, and from which browser and address (supabase/16). Never blocks the page.
+let visit = null;
+const recordVisit = () => (visit ??= (async () => {
+  try {
+    const info = await navigator.userAgentData?.getHighEntropyValues?.(["model", "platformVersion"]);
+    const device = [info?.model, info?.platform === "Windows" && parseInt(info.platformVersion) >= 13 ? "Windows 11" : ""].filter(Boolean).join(" ");
+    await sb.rpc("record_admin_visit", { p_device: device || null });
+  } catch (e) { console.warn(e); }
+})());
+
 export async function session() {
   const { data } = await sb.auth.getSession();
   if (!data.session) return (me = null);
   const { data: row } = await sb.from("staff").select("role,full_name").eq("user_id", data.session.user.id).maybeSingle();
+  if (row) await recordVisit();
   return (me = row ? { user: data.session.user, role: row.role } : { user: data.session.user, role: null });
 }
 
 export function shell(active, ...body) {
   document.title = "Admin";
-  const tabs = [["dash", "#/admin"], ["orders", "#/admin/orders"], ["customers", "#/admin/customers"], ["reports", "#/admin/reports"], ["products", "#/admin/products"], ["inquiries", "#/admin/inquiries"], ["count", "#/admin/count"], ["imp", "#/admin/import"], ["content", "#/admin/pages"], ["audit", "#/admin/audit"], ...(me?.role === "owner" ? [["settings", "#/admin/settings"]] : [])];
+  const tabs = [["dash", "#/admin"], ["orders", "#/admin/orders"], ["customers", "#/admin/customers"], ["reports", "#/admin/reports"], ["products", "#/admin/products"], ["inquiries", "#/admin/inquiries"], ["count", "#/admin/count"], ["imp", "#/admin/import"], ["content", "#/admin/pages"], ["audit", "#/admin/audit"], ...(me?.role === "owner" ? [["logins", "#/admin/logins"], ["settings", "#/admin/settings"]] : [])];
   return h("div", { class: "admin-grid wrap section" },
     h("aside", { class: "admin-nav" }, h("p", { class: "muted small" }, me?.user?.email), h("nav", {}, tabs.map(([k, href]) => h("a", { href, "aria-current": k === active ? "page" : false }, a(k)))),
       h("p", {}, h("a", { href: "#", onclick: (e) => { e.preventDefault(); setLang(lang === "ar" ? "en" : "ar"); } }, lang === "ar" ? "English" : "عربي"), " · ", h("a", { href: "../" }, t("home")), " · ",

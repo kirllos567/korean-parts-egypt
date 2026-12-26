@@ -89,6 +89,7 @@ class H(BaseHTTPRequestHandler):
             with DB.transaction():
                 with DB.connection() as c:
                     role_prelude(c.run, token)
+                    c.run("SELECT set_config('request.headers', $1, true)", (json.dumps({"user-agent": self.headers.get("user-agent"), "x-forwarded-for": "41.32.5.6, 1.1.1.1"}),))
                     if k == "rpc":
                         args = body.get("args") or {}
                         names = list(args); ps = [json.dumps(a) if isinstance(a, (dict, list)) else a for a in args.values()]

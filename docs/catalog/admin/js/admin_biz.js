@@ -410,6 +410,34 @@ export const auditPage = guard(async () => {
   return shell("audit", h("h1", {}, a("audit")), data.length ? table([z("when"), z("action"), z("entity"), z("details")], data.map((l) => h("tr", {}, h("td", {}, when(l.created_at)), h("td", {}, bdi(l.action)), h("td", {}, bdi(l.entity + " " + (l.entity_id || ""))), h("td", {}, h("small", { dir: "ltr" }, JSON.stringify(l.details)))))) : h("p", { class: "muted" }, z("none")));
 });
 
+// ---------------------------------------------------------------- admin logins and devices (owner only)
+const LG = {
+  ar: { devices: "الأجهزة اللي دخلت الأدمن", all: "كل مرات الدخول", device: "الجهاز", email: "الحساب", last: "آخر دخول", first: "أول مرة", n: "عدد المرات", ip: "عنوان الإنترنت (IP)", what: "النوع", login: "سجّل دخول", open: "فتح الأدمن", now: "الجهاز ده", isnew: "جهاز جديد", unknown: "جهاز مش معروف",
+    tip: "لو شفت جهاز مش بتاعك، غيّر باسورد الأدمن فورًا. فتح الأدمن من غير تسجيل دخول بيتسجل مرة كل نص ساعة بالكتير، وعنوان الإنترنت ممكن يتغير لنفس الجهاز." },
+  en: { devices: "Devices that entered the admin", all: "Every entry", device: "Device", email: "Account", last: "Last entry", first: "First seen", n: "Entries", ip: "Internet address (IP)", what: "Type", login: "Signed in", open: "Opened the admin", now: "This device", isnew: "New device", unknown: "Unknown device",
+    tip: "If you see a device that is not yours, change the admin password right away. Opening the admin while signed in is noted at most once every half hour, and the internet address of one device can change." },
+};
+const deviceName = (r) => {
+  const u = r.user_agent || "", on = lang === "ar" ? " على " : " on ";
+  const br = /Claude/i.test(u) ? "Claude" : /Edg/.test(u) ? "Edge" : /OPR|Opera/.test(u) ? "Opera" : /SamsungBrowser/.test(u) ? "Samsung Internet" : /Firefox|FxiOS/.test(u) ? "Firefox" : /Chrome|CriOS/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "";
+  const os = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Windows/.test(u) ? "Windows" : /Mac OS/.test(u) ? "Mac" : /CrOS/.test(u) ? "Chromebook" : /Linux/.test(u) ? "Linux" : "";
+  return [br, os].filter(Boolean).join(on) || LG[lang].unknown;
+};
+export const loginsPage = guard(async () => {
+  if (!isOwner()) return shell("", h("p", { class: "flash error" }, a("staff_only")));
+  const L = LG[lang], { data, error } = await sb.from("admin_logins").select("*").order("id", { ascending: false }).limit(1000); if (error) throw error;
+  let mine = null; try { mine = JSON.parse(atob((await sb.auth.getSession()).data.session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).session_id; } catch { /* no badge */ }
+  // One line per account + browser + system + model. The model reaches only some rows, so it is taken from the rest of the same sign-in.
+  const model = new Map(); data.forEach((r) => r.device && r.session_id && !model.has(r.session_id) && model.set(r.session_id, r.device));
+  const extra = (r) => r.device || model.get(r.session_id) || "", key = (r) => [r.email, deviceName(r), extra(r)].join("|"), devs = new Map();
+  data.forEach((r) => { const d = devs.get(key(r)) || devs.set(key(r), { r, n: 0 }).get(key(r)); d.n++; d.first = r; d.now ||= mine && r.session_id === mine; });
+  const name = (r) => [deviceName(r), extra(r) && h("small", { class: "muted" }, " · ", bdi(extra(r)))], fresh = (r) => devs.size > 1 && Date.now() - new Date(r.created_at) < 7 * 864e5;
+  return shell("logins", h("h1", {}, a("logins")), h("p", { class: "muted small" }, L.tip),
+    h("h3", {}, L.devices), table([L.device, L.email, L.last, L.first, L.n, L.ip], [...devs.values()].map((d) => h("tr", {}, h("td", {}, name(d.r), " ", d.now ? h("span", { class: "tag st-delivered" }, L.now) : fresh(d.first) && h("span", { class: "tag st-pending" }, L.isnew)),
+      h("td", {}, bdi(d.r.email)), h("td", {}, when(d.r.created_at)), h("td", {}, when(d.first.created_at)), h("td", {}, d.n), h("td", {}, bdi(d.r.ip || "—"))))),
+    h("h3", {}, L.all), data.length ? table([z("when"), L.what, L.device, L.email, L.ip], data.map((r) => h("tr", {}, h("td", {}, when(r.created_at)), h("td", {}, L[r.kind]), h("td", {}, name(r)), h("td", {}, bdi(r.email)), h("td", {}, bdi(r.ip || "—"))))) : h("p", { class: "muted" }, z("none")));
+});
+
 // ---------------------------------------------------------------- printable invoice (Arabic or English, with correct text direction)
 const INV = {
   ar: { title: "فاتورة", no: "رقم الفاتورة / الطلب", date: "التاريخ", cust: "بيانات العميل", item: "الصنف", sku: "الكود", qty: "الكمية", unit: "سعر الوحدة", sub: "الإجمالي", subtotal: "المجموع الفرعي", fee: "مصاريف التوصيل", disc: "الخصم", total: "الإجمالي النهائي", paid: "المدفوع", balance: "المتبقي", ps: "حالة الدفع", os: "حالة الطلب", print: "طباعة", back: "رجوع", pays: "المدفوعات المستلمة", thanks: "شكرًا لتعاملكم معنا" },
