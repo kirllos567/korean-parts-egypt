@@ -225,9 +225,16 @@ function setQty(p, n) {
     updateGrandTotal();
 }
 
+// "Confirm order" under the total: takes the customer to the order form (or to the contact form if the database is unreachable).
+$("confirmOrder").addEventListener("click", () => {
+    const form = $("orderBox");
+    (form.hidden ? $("contact") : form).scrollIntoView();
+});
+
 function updateGrandTotal() {
     renderCartList();
     $("grandTotal").replaceChildren(money(cartTotal()));
+    $("confirmOrder").hidden = CART.size === 0;
     if (window.onCartChange) window.onCartChange();
 }
 
