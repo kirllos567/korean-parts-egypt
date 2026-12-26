@@ -64,7 +64,8 @@
             card.appendChild(ul);
             if (Number(o.shipping_fee)) { var sh = el("p", null, t("my.ship") + ": "); sh.appendChild(money(Number(o.shipping_fee))); card.appendChild(sh); }
             var tot = el("p", null, t("cart.total") + ": "); tot.appendChild(money(Number(o.total))); card.appendChild(tot);
-            if (k.fresh && o.status === "pending") card.appendChild(el("p", "form-status success", t("my.sent")));
+            // Only after the shop accepts the order. Before that the card says "waiting for our confirmation".
+            if (o.status === "confirmed" || o.status === "processing") card.appendChild(el("p", "form-status success", t("my.sent")));
             var act = el("div", "my-actions");
             var wa = el("a", "wa-btn", t("my.contact"));
             wa.href = waLink(t("my.msgAsk").replace("{n}", o.number)); wa.target = "_blank"; wa.rel = "noopener";
