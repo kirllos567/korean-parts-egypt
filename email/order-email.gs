@@ -2,16 +2,20 @@
  * order-email.gs: sends every new Site B order to your Gmail.
  * It runs for free inside your own Google account (script.google.com). The database calls it when an order is placed.
  *
- * SECRET must be the same text as in the database (table order_email). It stops strangers from using this link.
+ * The key: the database makes a random key and sends it once ("pair"). This script remembers the first one and refuses every call
+ * without it, so strangers cannot use the link. Nobody types it. To start again with a new key, run forgetKey(), then pair again.
  */
-var SECRET = "PUT_THE_SECRET_HERE";
 var SEND_TO = "";      // empty = the Gmail that owns this script. Or write one or more emails: "a@x.com, b@y.com"
 var ADMIN = "https://kirllos567.github.io/korean-parts-egypt/catalog/admin/#/admin/order/";
 
 function doPost(e) {
   var o;
   try { o = JSON.parse(e.postData.contents); } catch (err) { return answer("bad request"); }
-  if (!o || o.secret !== SECRET) return answer("wrong secret");
+  var props = PropertiesService.getScriptProperties(), key = props.getProperty("KEY");
+  if (!o || typeof o.secret !== "string" || o.secret.length < 40) return answer("refused");
+  if (!key && o.pair === true) { props.setProperty("KEY", o.secret); return answer("paired"); }
+  if (!key || o.secret !== key) return answer("refused");
+  if (o.pair === true) return answer("already paired");
   sendOrder(o);
   return answer("sent");
 }
@@ -50,3 +54,5 @@ function sendOrder(o) {
 function testEmail() {
   sendOrder({ id: 0, number: "تجربة", full_name: "تجربة", phone: "01000000000", governorate: "القاهرة", city: "مدينة نصر", address: "عنوان تجربة", notes: "ده إيميل تجربة", shipping_fee: 0, total: 270, items: [{ name_ar: "صنف تجربة", quantity: 2, unit_price: 135 }] });
 }
+
+function forgetKey() { PropertiesService.getScriptProperties().deleteProperty("KEY"); }

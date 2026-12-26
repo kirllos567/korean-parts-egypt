@@ -1,13 +1,23 @@
 -- 13 (Site B): email the shop when a customer places an order.
--- The database calls the Google script in email/order-email.gs. The link and the secret are NOT in this file, because the repository is public:
--- after this file, run (with your own values):
---   insert into order_email (id, url, secret) values (1, 'https://script.google.com/macros/s/.../exec', '...') on conflict (id) do update set url = excluded.url, secret = excluded.secret;
+-- The database calls the Google script in email/order-email.gs. The link is NOT in this file, because the repository is public. After this file, run:
+--   select connect_order_email('https://script.google.com/macros/s/.../exec');
+-- It makes a random key and gives it to the script. Nobody sees or types the key.
 -- Run once in Supabase > SQL Editor after 01-12. Safe to run again. Nothing is deleted.
 create extension if not exists pg_net;
 begin;
-create table if not exists order_email (id int primary key default 1 check (id = 1), url text not null check (url like 'https://script.google.com/%'), secret text not null check (length(secret) >= 20));
+create table if not exists order_email (id int primary key default 1 check (id = 1), url text not null check (url like 'https://script.google.com/%'), secret text not null check (length(secret) >= 40));
 alter table order_email enable row level security;               -- no policy = nobody on the website can read it
 revoke all on order_email from public, anon, authenticated;
+
+create or replace function connect_order_email(p_url text) returns text language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  insert into order_email (id, url, secret) values (1, p_url, gen_random_uuid()::text || gen_random_uuid()::text)
+    on conflict (id) do update set url = excluded.url returning secret into k;     -- a new link keeps the same key
+  perform net.http_post(url := p_url, timeout_milliseconds := 20000, body := jsonb_build_object('secret', k, 'pair', true));
+  return 'connected';
+end $$;
+revoke all on function connect_order_email(text) from public, anon, authenticated;
 
 -- Sends one order. Can also be run by hand in the SQL Editor: select send_order_email(id) from orders where number = '3';
 create or replace function send_order_email(p_order int) returns text language plpgsql security definer set search_path = public as $$
