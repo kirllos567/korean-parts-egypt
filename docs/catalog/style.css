@@ -180,8 +180,20 @@ select option { background: var(--deep); color: var(--ink); }
 .items-table .no-price .c-price { font-size: 15px; color: var(--t-soft); }
 .items-table tfoot td { padding: 20px 16px 24px; border-top: 0; font-weight: 700; font-size: 20px; color: var(--t-ink); background: linear-gradient(#f1f2f4, #dfe2e6); box-shadow: inset 0 3px 0 #2b2e34; }
 .items-table tfoot td:last-child, .items-table .c-total .money:not(.zero) { color: var(--t-pick); }
+/* what the customer chose, next to the grand total */
+.cart-cell { display: flex; align-items: center; gap: 40px; }
+.cart-list { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; font-size: 16px; font-weight: 600; line-height: 1.5; border-radius: 12px; background: #fff; }
+.cart-list:not(:empty) { padding: 4px 16px; box-shadow: 0 0 0 1px #d3d7dc, 0 5px 0 #b9bec5, 0 14px 22px rgba(20,24,30,.12); }
+.cart-list li { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto 34px; align-items: center; gap: 14px; padding: 11px 0; text-align: start; }
+.cart-list li + li { border-top: 1px solid #e3e5e8; }
+.cart-list bdi { overflow-wrap: anywhere; }
+.cart-list .money { color: var(--t-pick); white-space: nowrap; font-size: 17px; }
 .items-table .qty-input { background: #fff; color: var(--t-ink); border-color: #b4b9c0; box-shadow: inset 0 3px 6px rgba(20,24,30,.18); }
 .items-table .qty-btn { --hi: #5a606a; --top: #363a42; --under: #121417; color: #fff; box-shadow: inset 0 1px 0 #9aa1ac, 0 var(--lift) 0 var(--under); }
+.cart-list .qty-btn { --hi: var(--heat-hi); --top: var(--t-pick); --under: var(--heat-side); width: 38px; height: 34px; box-shadow: inset 0 1px 0 #4fb793, 0 var(--lift) 0 var(--under); }
+.cart-list .qty-input { width: 64px; height: 38px; color: var(--t-pick); }
+.cart-remove, .cart-remove:active { width: 34px; height: 34px; padding: 0; border-radius: 8px; font-size: 16px; line-height: 1; color: var(--t-soft); background: none; box-shadow: none; transform: none; }
+.cart-remove:hover { color: var(--bad); background: #fbeae9; }
 .items-table :focus-visible { outline-color: var(--t-pick); }
 /* the row under the mouse lights up and its name and price grow */
 @media (hover: hover) {
@@ -300,9 +312,18 @@ html[dir="rtl"] input[dir="ltr"] { text-align: right; }
     .items-table .c-price { font-size: 18px; }
     .qty-btn { width: 48px; height: 44px; }
     .qty-input { width: 76px; height: 46px; }
-    .items-table tfoot tr { display: flex; justify-content: space-between; align-items: center; padding: 18px 16px 22px; background: linear-gradient(#f1f2f4, #dfe2e6); border-top: 3px solid #2b2e34; }
+    .items-table tfoot tr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 18px 16px 22px; background: linear-gradient(#f1f2f4, #dfe2e6); border-top: 3px solid #2b2e34; }
     .items-table tfoot td { width: auto; padding: 0; background: none; box-shadow: none; }
     .items-table tfoot td::before { content: none; }
+    .items-table tfoot td:first-child, .cart-cell { display: contents; }
+    .cart-list { order: 1; flex: 0 0 100%; }                          /* under the total, full width */
+    .cart-list:not(:empty) { margin-top: 14px; }
+    .cart-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+    .cart-list li { position: relative; }
+    .cart-remove, .cart-remove:active { position: absolute; top: 2px; inset-inline-end: -12px; width: 44px; height: 44px; }
+    .cart-list bdi { grid-column: 1 / -1; padding-inline-end: 34px; }   /* name and remove on one line, price and quantity below */
+    .cart-list .qty-btn { width: 44px; height: 42px; }
+    .cart-list .qty-input { height: 44px; }
 }
 @media (max-width: 420px) { .search-form { flex-direction: column; } .my-actions > * { width: 100%; } }
 

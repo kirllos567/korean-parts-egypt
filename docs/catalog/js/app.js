@@ -189,7 +189,43 @@ function cartTotal() {
     return sum;
 }
 
+// Everything the customer chose, listed next to the grand total: name, unit price, and a quantity that can be edited here too.
+// Lines are updated in place (not rebuilt), so the button being pressed is never replaced under the finger.
+const PRODUCT_BY_ROW = new Map(PRODUCTS.map((p) => [p.sourceRow, p]));
+function renderCartList() {
+    const list = $("cartList");
+    const lines = new Map([...list.children].map((li) => [li.dataset.cartRow, li]));
+    lines.forEach((li, row) => { if (!CART.has(Number(row))) li.remove(); });
+    CART.forEach((qty, row) => {
+        const p = PRODUCT_BY_ROW.get(row);
+        const old = lines.get(String(row));
+        if (old) { old.querySelector(".qty-input").value = String(qty); return; }
+        if (!p) return;
+        const li = el("li");
+        li.dataset.cartRow = String(row);
+        const name = el("bdi", null, p.name);
+        name.lang = "ar";
+        const remove = el("button", "cart-remove", "✕");
+        remove.type = "button";
+        remove.title = t("cart.remove");
+        remove.setAttribute("aria-label", t("cart.remove") + ": " + p.name);
+        remove.addEventListener("click", () => setQty(p, 0));
+        li.append(name, money(p.price), buildQtyControl(p), remove);
+        list.append(li);
+    });
+}
+
+// The one place a quantity changes: updates the cart, every copy of the part on the page, and the totals.
+function setQty(p, n) {
+    n = Math.max(0, Math.min(MAX_QTY, Number.isFinite(n) ? Math.floor(n) : 0));
+    if (n === 0) CART.delete(p.sourceRow); else CART.set(p.sourceRow, n);
+    document.querySelectorAll('input[data-row="' + p.sourceRow + '"]').forEach((o) => { o.value = String(n); });
+    document.querySelectorAll('td[data-row-total="' + p.sourceRow + '"]').forEach((o) => { o.replaceChildren(money(n * p.price)); });
+    updateGrandTotal();
+}
+
 function updateGrandTotal() {
+    renderCartList();
     $("grandTotal").replaceChildren(money(cartTotal()));
     if (window.onCartChange) window.onCartChange();
 }
@@ -207,26 +243,16 @@ function buildQtyControl(p, totalCell) {
     input.type = "number"; input.min = "0"; input.max = String(MAX_QTY); input.step = "1"; input.inputMode = "numeric";
     input.setAttribute("aria-label", t("col.qty") + ": " + p.name);
     input.dataset.row = String(p.sourceRow);
-    totalCell.dataset.rowTotal = String(p.sourceRow);
-    const show = () => {
-        const q = CART.get(p.sourceRow) || 0;
-        input.value = String(q);
-        totalCell.replaceChildren(money(q * p.price));
-        // The same part can be listed under more than one car: keep every copy of it in step.
-        document.querySelectorAll('input[data-row="' + p.sourceRow + '"]').forEach((o) => { if (o !== input) o.value = String(q); });
-        document.querySelectorAll('td[data-row-total="' + p.sourceRow + '"]').forEach((o) => { if (o !== totalCell) o.replaceChildren(money(q * p.price)); });
-        updateGrandTotal();
-    };
-    const set = (n) => {
-        n = Math.max(0, Math.min(MAX_QTY, Number.isFinite(n) ? Math.floor(n) : 0));
-        if (n === 0) CART.delete(p.sourceRow); else CART.set(p.sourceRow, n);
-        show();
-    };
-    minus.addEventListener("click", () => set((CART.get(p.sourceRow) || 0) - 1));
-    plus.addEventListener("click", () => set((CART.get(p.sourceRow) || 0) + 1));
-    input.addEventListener("change", () => set(parseInt(input.value, 10)));
+    const now = () => CART.get(p.sourceRow) || 0;
+    input.value = String(now());
+    if (totalCell) {                                       // the line total of a table row (the cart list has none)
+        totalCell.dataset.rowTotal = String(p.sourceRow);
+        totalCell.replaceChildren(money(now() * p.price));
+    }
+    minus.addEventListener("click", () => setQty(p, now() - 1));
+    plus.addEventListener("click", () => setQty(p, now() + 1));
+    input.addEventListener("change", () => setQty(p, parseInt(input.value, 10)));
     box.append(minus, input, plus);
-    show();
     return box;
 }
 
@@ -382,6 +408,7 @@ function applyLanguage() {
 
     $("productsSub").textContent = t("products.sub").replace("{n}", formatNumber(PRODUCTS.length));
 
+    $("cartList").replaceChildren();       // rebuilt below in the new language
     renderCarStrip();
     buildSelects();
     renderProducts();
