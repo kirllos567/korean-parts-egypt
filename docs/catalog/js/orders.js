@@ -11,8 +11,8 @@
     function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
     function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
     var cust = load("bCust", {});
-    var keys = load("bOrders", []);          // [{ key, fresh }] newest first
-    var editing = load("bEdit", null);       // { key, number } while the customer is changing an order; that order stays valid until the change is sent
+    var keys = load("bOrders", []);          // [{ key }] newest first
+    var editing = load("bEdit", null);       // { key, number } while the customer is changing an order (it stays valid until the change is sent); reopen = it was confirmed and he cancelled it to change it
     if (editing && !keys.some(function (k) { return k.key === editing.key; })) setEditing(null);
     function setEditing(e) { editing = e; save("bEdit", e); sessionStorage.removeItem("bIdem"); }
     var live = new Map();                    // key -> order as the database has it now
@@ -73,10 +73,13 @@
             var mineEdit = editing && editing.key === k.key;
             var add = function (cls, key, fn) { var b = el("button", cls, t(key)); b.type = "button"; b.addEventListener("click", function () { fn(k, b); }); act.appendChild(b); };
             if (o.can_cancel && !mineEdit) { add(null, "my.edit", editOrder); add("link-btn", "my.cancel", cancelOrder); }
-            if (mineEdit) add(null, "my.keep", keepOrder);
-            if (o.status !== "pending") { var hide = el("button", "link-btn", t("my.hide")); hide.type = "button"; hide.addEventListener("click", function () { forget(k.key); drawMine(); }); act.appendChild(hide); }
+            if (o.can_reopen) { add(null, "my.reopen", reopenOrder); add("link-btn", "my.cancel", cancelOrder); }      // confirmed: cancel first, then edit
+            if (mineEdit) add(editing.reopen ? "link-btn" : null, editing.reopen ? "my.drop" : "my.keep", keepOrder);
+            if (o.status !== "pending" && !mineEdit) { var hide = el("button", "link-btn", t("my.hide")); hide.type = "button"; hide.addEventListener("click", function () { forget(k.key); drawMine(); }); act.appendChild(hide); }
             card.appendChild(act);
-            if (o.can_cancel) card.appendChild(el("p", "section-sub", t(mineEdit ? "my.editing" : "my.editHint")));
+            if (mineEdit) card.appendChild(el("p", "section-sub", t(editing.reopen ? "my.reopening" : "my.editing")));
+            else if (o.can_cancel) card.appendChild(el("p", "section-sub", t("my.editHint")));
+            else if (o.can_reopen) card.appendChild(el("p", "section-sub", t("my.reopenHint")));
             else if (!off && o.status !== "delivered") card.appendChild(el("p", "section-sub", t("my.locked")));
             mine.appendChild(card);
         });
@@ -86,45 +89,62 @@
 
     function refresh() {
         if (!window.SB || !keys.length) return Promise.resolve();
-        return Promise.all(keys.filter(function (k) { return k.replaces; }).map(settle)).then(readOrders).then(function () {
+        return readOrders().then(function () {
             var o = editing && live.get(editing.key);
             var gone = editing && !keys.some(function (k) { return k.key === editing.key; });      // no answer (offline) is not "gone"
-            if (editing && !busy && (gone || (o && !o.can_cancel))) tooLate(); else drawMine();
+            if (editing && !busy && (gone || (o && !canEdit(o)))) tooLate(); else drawMine();
         });
     }
+
+    function canEdit(o) { return o.can_cancel || (editing && editing.reopen && o.cancelled_by_customer); }
 
     function readOrders() {
         return Promise.all(keys.map(function (k) {
             return window.SB.rpc("my_order", { p_key: k.key }).then(function (r) {
                 if (r.error) return;
-                if (!r.data || r.data.cancelled_by_customer) forget(k.key); else live.set(k.key, r.data);
+                if (!r.data || (r.data.cancelled_by_customer && !(editing && editing.reopen && editing.key === k.key))) forget(k.key); else live.set(k.key, r.data);
             });
         }));
     }
 
-    // Edit = put the order's items in the cart. The order itself is not touched: sending the change places the new version
-    // and only then cancels the old one, so leaving in the middle never loses an order. The database refuses both once the shop has confirmed.
+    // Edit = put the order's items in the cart. The order itself is not touched until the change is sent, so leaving in the middle never loses it.
+    // The database changes it in one step (same number), refuses once the shop has confirmed, and emails the shop what changed (supabase/15).
     function editOrder(k, btn) {
         btn.disabled = true;
         window.SB.rpc("my_order", { p_key: k.key }).then(function (r) {
             if (r.error || !r.data) { notice = { type: "error", keys: ["my.err"] }; return drawMine(); }
             live.set(k.key, r.data);
             if (!r.data.can_cancel) return tooLate();
-            var skipped = false, byId = new Map(PRODUCTS.map(function (p) { return [p.sourceRow, p]; }));
-            CART.clear();
-            r.data.items.forEach(function (i) {
-                var p = byId.get(i.product_id);
-                if (!p || p.soldOut || !(p.price > 0)) { skipped = true; return; }
-                CART.set(p.sourceRow, Math.min(MAX_QTY, i.quantity));
-            });
-            setEditing({ key: k.key, number: r.data.number });
-            notice = skipped ? { type: "error", keys: ["my.skipped"] } : null;
-            clearFilters(); draw(); drawMine();
-            (CART.size ? document.getElementById("cartList").closest("tfoot") : mine).scrollIntoView();
+            startEdit({ key: k.key, number: r.data.number }, r.data);
         });
     }
 
-    function keepOrder() { setEditing(null); notice = null; CART.clear(); renderProducts(); draw(); drawMine(); }
+    // The shop already confirmed it: cancel it first (the shop is told), then change it and send it again under the same number.
+    function reopenOrder(k, btn) {
+        if (!confirm(t("my.reopenSure"))) return;
+        btn.disabled = true;
+        window.SB.rpc("cancel_my_order", { p_key: k.key, p_confirmed: true }).then(function (r) {
+            if (r.error) { notice = { type: "error", keys: [/already_confirmed/.test(r.error.message || "") ? "my.locked" : "my.err"] }; return refresh(); }
+            live.set(k.key, r.data);
+            startEdit({ key: k.key, number: r.data.number, reopen: true }, r.data);
+        });
+    }
+
+    function startEdit(edit, o) {
+        var skipped = false, byId = new Map(PRODUCTS.map(function (p) { return [p.sourceRow, p]; }));
+        CART.clear();
+        o.items.forEach(function (i) {
+            var p = byId.get(i.product_id);
+            if (!p || p.soldOut || !(p.price > 0)) { skipped = true; return; }
+            CART.set(p.sourceRow, Math.min(MAX_QTY, (CART.get(p.sourceRow) || 0) + i.quantity));
+        });
+        setEditing(edit);
+        notice = skipped ? { type: "error", keys: ["my.skipped"] } : null;
+        clearFilters(); draw(); drawMine();
+        (CART.size ? document.getElementById("cartList").closest("tfoot") : mine).scrollIntoView();
+    }
+
+    function keepOrder(k) { if (editing && editing.reopen) forget(k.key); setEditing(null); notice = null; CART.clear(); renderProducts(); draw(); drawMine(); }
 
     function tooLate() {
         if (editing) { setEditing(null); CART.clear(); renderProducts(); draw(); }
@@ -133,35 +153,14 @@
     }
 
     function cancelOrder(k, btn) {
+        var known = !!(live.get(k.key) || {}).can_reopen;
         if (!confirm(t("my.sure"))) return;
         btn.disabled = true;
-        window.SB.rpc("cancel_my_order", { p_key: k.key }).then(function (r) {
+        window.SB.rpc("cancel_my_order", known ? { p_key: k.key, p_confirmed: true } : { p_key: k.key }).then(function (r) {
             if (!r.error) { forget(k.key); notice = { type: "success", keys: ["my.gone"] }; return drawMine(); }
             notice = { type: "error", keys: [/already_confirmed/.test(r.error.message || "") ? "my.late" : "my.err"] };
             return refresh();
         });
-    }
-
-    // Finish an edit: cancel the old version (k.replaces). If the shop confirmed it in that same moment, the old one stands and the new one is cancelled.
-    // Resolves to "ok", "late", or "retry" (no connection: refresh() tries again).
-    function settle(k) {
-        if (k.settling) return k.settling;
-        var run = function (name, key) { return window.SB.rpc(name, { p_key: key }); };
-        var done = function (drop) { delete k.replaces; if (drop) forget(drop); else save("bOrders", keys); };
-        var p = run("cancel_my_order", k.replaces).then(function (r) {
-            if (!r.error || /not_found/.test(r.error.message || "")) { done(k.replaces); return "ok"; }
-            if (!/already_confirmed/.test(r.error.message || "")) return "retry";
-            return run("my_order", k.replaces).then(function (o) {
-                if (o.error || !o.data) return "retry";
-                if (o.data.status === "cancelled") { done(k.replaces); return "ok"; }
-                return run("cancel_my_order", k.key).then(function (n) {
-                    if (n.error && !/already_confirmed/.test(n.error.message || "")) return "retry";
-                    done(n.error ? null : k.key); return "late";
-                });
-            });
-        }).catch(function () { return "retry"; }).then(function (x) { delete k.settling; return x; });
-        Object.defineProperty(k, "settling", { value: p, configurable: true, enumerable: false });      // not saved with the key
-        return p;
     }
 
     function field(label, input) {
@@ -180,7 +179,7 @@
         if (CART.size === 0) { box.hidden = true; return; }
         box.hidden = false;
         box.appendChild(el("h2", null, editing ? t("order.editTitle").replace("{n}", editing.number) : t("order.title")));
-        box.appendChild(el("p", "section-sub", t(editing ? "my.editing" : "order.sub")));
+        box.appendChild(el("p", "section-sub", t(editing ? (editing.reopen ? "my.reopening" : "my.editing") : "order.sub")));
 
         var form = el("form", "contact-form"); form.noValidate = true;
         var name = el("input"); name.type = "text"; name.autocomplete = "name"; name.maxLength = 120;
@@ -216,34 +215,25 @@
             cust = { name: name.value.trim(), phone: ph, gov: gov.value, city: city.value.trim(), addr: addr.value.trim(), notes: notes.value.trim() }; save("bCust", cust);
             var key = sessionStorage.getItem("bIdem");
             if (!key) { key = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2); sessionStorage.setItem("bIdem", key); }
-            var edit = editing, note = notes.value.trim();
-            if (edit) note = (t("order.editNote").replace("{n}", edit.number) + (note ? " - " + note : "")).slice(0, 1000);     // the shop sees which order this replaces
-            // Still open for changes? (checked again by the database when the old version is cancelled)
-            (edit ? window.SB.rpc("my_order", { p_key: edit.key }) : Promise.resolve({})).then(function (r) {
-                if (edit && r.error) return r;
-                if (edit && !(r.data && r.data.can_cancel)) return { late: true };
-                return window.SB.rpc("place_order", { p: { full_name: name.value.trim(), phone: ph, governorate_code: gov.value, city: city.value.trim(), address: addr.value.trim(), notes: note, payment_method: "cod", idempotency_key: key, items: items() } });
-            }).then(function (res) {
-                    if (res.late) { busy = false; tooLate(); return refresh(); }
+            var edit = editing, p = { full_name: name.value.trim(), phone: ph, governorate_code: gov.value, city: city.value.trim(), address: addr.value.trim(), notes: notes.value.trim(), items: items() };
+            if (!edit) { p.payment_method = "cod"; p.idempotency_key = key; }
+            (edit ? window.SB.rpc("edit_my_order", { p_key: edit.key, p: p }) : window.SB.rpc("place_order", { p: p })).then(function (res) {
+                    if (edit && res.error && /already_confirmed/.test(res.error.message || "")) { busy = false; tooLate(); return refresh(); }
                     if (res.error) {
                         busy = false;
                         var m = res.error.message || "";
                         btn.disabled = false; btn.textContent = t(sendKey);
                         return fail(/out_of_stock/.test(m) ? "order.stock" : /price_on_request/.test(m) ? "order.noPrice" : /bad_quantity/.test(m) ? "order.qtyMax" : /rate_limited/.test(m) ? "order.rate" : /bad_phone/.test(m) ? "order.badPhone" : "order.error");
                     }
-                    var k = { key: key, fresh: !edit };
-                    if (edit) k.replaces = edit.key;
-                    keys.unshift(k); keys = keys.slice(0, 5); save("bOrders", keys);
+                    if (!edit) { keys.unshift({ key: key }); keys = keys.slice(0, 5); save("bOrders", keys); }
                     setEditing(null);
                     notice = null;
                     CART.clear();
                     renderProducts();
                     draw();
-                    return (edit ? settle(k) : Promise.resolve("ok")).then(function (x) {
-                        busy = false;
-                        if (edit) notice = x === "late" ? { type: "error", keys: ["my.late"] } : { type: "success", keys: ["my.editSent"] };
-                        return refresh();
-                    }).then(function () { mine.scrollIntoView(); });      // the database emails the shop (supabase/13)
+                    busy = false;
+                    if (edit) notice = { type: "success", keys: ["my.editSent"] };
+                    return refresh().then(function () { mine.scrollIntoView(); });      // the database emails the shop (supabase/13, 15)
                 });
         });
         box.appendChild(form);

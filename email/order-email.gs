@@ -1,5 +1,5 @@
 /*
- * order-email.gs: sends every new Site B order to your Gmail.
+ * order-email.gs: emails you every new Site B order, and every change or cancellation a customer makes.
  * It runs for free inside your own Google account (script.google.com). The database calls it when an order is placed.
  *
  * The key: the database makes a random key and sends it once ("pair"). This script remembers the first one and refuses every call
@@ -33,19 +33,29 @@ function sendOrder(o) {
     return "<tr><td " + td + ">" + safe(i.name_ar) + "</td><td " + td + ">" + safe(i.quantity) + "</td><td " + td + ">" + egp(i.unit_price) + "</td><td " + td + ">" + egp(i.unit_price * i.quantity) + "</td></tr>";
   }).join("");
   var place = [o.governorate, o.city, o.address].filter(String).join(" - ");
+  // What happened: a new order, or the customer changed or cancelled his order.
+  var kind = o.kind || "placed", COLOR = { added: "#00734f", more: "#00734f", removed: "#b3261e", less: "#b3261e" };
+  var title = (kind === "edited" ? "العميل عدّل طلب رقم " : kind === "cancelled" ? "العميل لغى طلب رقم " : "طلب جديد رقم ") + o.number;
+  var tell = kind === "cancelled" ? (o.was_confirmed ? "كنت أكدت الطلب ده والعميل لغاه. لو عدّله وبعته تاني هيوصلك إيميل، وهيبقى محتاج تأكيدك من جديد." : "العميل لغى الطلب قبل ما تأكده.")
+    : kind === "edited" ? (o.reopened ? "العميل كان لغى الطلب، ورجع عدّله وبعته تاني بنفس الرقم. محتاج تأكيدك من جديد." : "الطلب لسه مستني تأكيدك.") : "";
+  var changes = o.changes || [];
+  var changed = kind === "edited" ? '<div style="border:2px solid #16181c;border-radius:8px;padding:12px 16px;margin:0 0 16px"><b>اللي العميل غيّره:</b><ul style="margin:6px 0 0;padding:0 20px 0 0">' +
+    (changes.length ? changes.map(function (c) { return '<li style="margin:4px 0;font-weight:bold;color:' + (COLOR[c.t] || "#16181c") + '">' + safe(c.s) + "</li>"; }).join("") : "<li>مغيّرش حاجة، رجّع الطلب زي ما كان</li>") + "</ul>" +
+    (Number(o.old_total) !== Number(o.total) ? '<p style="margin:8px 0 0">الإجمالي كان <b>' + egp(o.old_total) + "</b> وبقى <b>" + egp(o.total) + "</b></p>" : "") + "</div>" : "";
   var html = '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.7;color:#16181c;max-width:640px">' +
-    '<h2 style="margin:0 0 12px">طلب جديد رقم ' + safe(o.number) + "</h2>" +
+    '<h2 style="margin:0 0 12px">' + safe(title) + "</h2>" + (tell ? '<p style="margin:0 0 14px">' + tell + "</p>" : "") + changed +
     "<p style=\"margin:0 0 14px\"><b>الاسم:</b> " + safe(o.full_name) + '<br><b>الموبايل:</b> <a dir="ltr" href="tel:' + safe(o.phone) + '">' + safe(o.phone) + "</a><br><b>العنوان:</b> " + safe(place) +
     (o.notes ? "<br><b>ملاحظات:</b> " + safe(o.notes) : "") + "</p>" +
+    (kind === "edited" ? '<p style="margin:0 0 6px"><b>الطلب كله بعد التعديل:</b></p>' : "") +
     '<table style="border-collapse:collapse;width:100%"><tr style="background:#2b2e34;color:#fff"><th ' + td + ">الصنف</th><th " + td + ">الكمية</th><th " + td + ">السعر</th><th " + td + ">الإجمالي</th></tr>" + rows + "</table>" +
     (Number(o.shipping_fee) ? "<p style=\"margin:12px 0 0\">الشحن: " + egp(o.shipping_fee) + "</p>" : "") +
     '<p style="margin:12px 0;font-size:20px"><b>الإجمالي: ' + egp(o.total) + "</b></p>" +
     '<p><a href="' + ADMIN + encodeURIComponent(o.id) + '" style="background:#00734f;color:#fff;padding:11px 20px;border-radius:8px;text-decoration:none">افتح الطلب في الأدمن</a></p></div>';
-  var text = "طلب جديد رقم " + o.number + "\nالاسم: " + o.full_name + "\nالموبايل: " + o.phone + "\nالعنوان: " + place + (o.notes ? "\nملاحظات: " + o.notes : "") + "\n\n" +
+  var text = title + (tell ? "\n" + tell : "") + (kind === "edited" ? "\n\nاللي العميل غيّره:\n" + changes.map(function (c) { return "- " + c.s; }).join("\n") + "\n" : "") + "\nالاسم: " + o.full_name + "\nالموبايل: " + o.phone + "\nالعنوان: " + place + (o.notes ? "\nملاحظات: " + o.notes : "") + "\n\n" +
     items.map(function (i) { return "- " + i.name_ar + " × " + i.quantity + " = " + egp(i.unit_price * i.quantity); }).join("\n") + "\n\nالإجمالي: " + egp(o.total);
   MailApp.sendEmail({
     to: SEND_TO || Session.getEffectiveUser().getEmail(),
-    subject: ("طلب جديد رقم " + o.number + " - " + o.full_name + " - " + egp(o.total)).replace(/[\r\n]+/g, " ").slice(0, 200),
+    subject: (title + " - " + o.full_name + " - " + egp(o.total)).replace(/[\r\n]+/g, " ").slice(0, 200),
     body: text, htmlBody: html, name: "Abanobco Parts"
   });
 }
