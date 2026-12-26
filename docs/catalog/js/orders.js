@@ -41,24 +41,6 @@
         return out;
     }
 
-    // The order as a WhatsApp message to the shop. Long orders are shortened: the full list is always in the admin.
-    function orderMessage(o) {
-        var L = [t("my.m1").replace("{n}", o.number)];
-        if (cust.name) L.push(t("my.mName") + ": " + cust.name);
-        if (cust.phone) L.push(t("my.mPhone") + ": " + cust.phone);
-        var g = (govs || []).find(function (x) { return x.code === cust.gov; });
-        var place = [g && (state.lang === "ar" ? g.name_ar : g.name_en), cust.city, cust.addr].filter(Boolean).join(" - ");
-        if (place) L.push(t("my.mAddr") + ": " + place);
-        if (cust.notes) L.push(t("my.mNotes") + ": " + cust.notes.slice(0, 200));
-        L.push("");
-        o.items.slice(0, 15).forEach(function (i) { L.push("- " + i.name_ar + " × " + i.quantity + " = " + formatNumber(i.quantity * i.unit_price)); });
-        if (o.items.length > 15) L.push(t("my.more").replace("{n}", o.items.length - 15));
-        L.push("");
-        if (Number(o.shipping_fee)) L.push(t("my.ship") + ": " + formatNumber(o.shipping_fee) + " " + t("currency"));
-        L.push(t("cart.total") + ": " + formatNumber(o.total) + " " + t("currency"));
-        return L.join("\n");
-    }
-
     function drawMine() {
         var shown = keys.filter(function (k) { return live.get(k.key); });
         mine.replaceChildren(); mine.hidden = !shown.length && !notice;
@@ -79,10 +61,10 @@
             card.appendChild(ul);
             if (Number(o.shipping_fee)) { var sh = el("p", null, t("my.ship") + ": "); sh.appendChild(money(Number(o.shipping_fee))); card.appendChild(sh); }
             var tot = el("p", null, t("cart.total") + ": "); tot.appendChild(money(Number(o.total))); card.appendChild(tot);
-            if (k.fresh && o.status === "pending") card.appendChild(el("p", "form-status success", t("my.waHint")));
+            if (k.fresh && o.status === "pending") card.appendChild(el("p", "form-status success", t("my.sent")));
             var act = el("div", "my-actions");
-            var wa = el("a", "wa-btn", t(k.fresh && o.status === "pending" ? "my.wa" : "my.contact"));
-            wa.href = waLink(k.fresh && o.status === "pending" ? orderMessage(o) : t("my.msgAsk").replace("{n}", o.number)); wa.target = "_blank"; wa.rel = "noopener";
+            var wa = el("a", "wa-btn", t("my.contact"));
+            wa.href = waLink(t("my.msgAsk").replace("{n}", o.number)); wa.target = "_blank"; wa.rel = "noopener";
             act.appendChild(wa);
             if (o.can_cancel) { var ed = el("button", null, t("my.edit")); ed.type = "button"; ed.addEventListener("click", function () { editOrder(k, ed); }); act.appendChild(ed); }
             if (o.status !== "pending") { var hide = el("button", "link-btn", t("my.hide")); hide.type = "button"; hide.addEventListener("click", function () { forget(k.key); drawMine(); }); act.appendChild(hide); }
@@ -191,11 +173,7 @@
                     CART.clear();
                     renderProducts();
                     draw();
-                    refresh().then(function () {
-                        mine.scrollIntoView();
-                        // Opens WhatsApp with the order written in it. If the browser blocks this, the green button does the same.
-                        var o = live.get(key); if (o) window.open(waLink(orderMessage(o)), "_blank");
-                    });
+                    refresh().then(function () { mine.scrollIntoView(); });      // the database emails the shop (supabase/13)
                 });
         });
         box.appendChild(form);
