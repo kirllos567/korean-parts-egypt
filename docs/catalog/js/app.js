@@ -213,6 +213,7 @@ function renderCartList() {
         li.append(name, money(p.price), buildQtyControl(p), remove);
         list.append(li);
     });
+    list.closest("tr").hidden = list.children.length === 0;
 }
 
 // The one place a quantity changes: updates the cart, every copy of the part on the page, and the totals.

@@ -118,12 +118,16 @@
                     </thead>
                     <tbody id="itemsBody"></tbody>
                     <tfoot>
-                        <tr>
-                            <td colspan="4"><div class="cart-cell">
-                                <span data-i18n="cart.total">Total</span>
-                                <ul class="cart-list" id="cartList" data-i18n-aria="cart.list" aria-label="Your items"></ul>
-                            </div></td>
-                            <td><strong id="grandTotal">0</strong></td>
+                        <tr class="cart-row">
+                            <td colspan="5"><ul class="cart-list" id="cartList" data-i18n-aria="cart.list" aria-label="Your items"></ul></td>
+                        </tr>
+                        <tr class="total-row">
+                            <td colspan="5">
+                                <div class="total-bar">
+                                    <span data-i18n="cart.total">Total</span>
+                                    <strong id="grandTotal">0</strong>
+                                </div>
+                            </td>
                         </tr>
                     </tfoot>
                 </table>

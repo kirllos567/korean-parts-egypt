@@ -178,11 +178,20 @@ select option { background: var(--deep); color: var(--ink); }
 .money .cur { margin-inline-start: 5px; font-size: 13px; font-weight: 500; opacity: .8; }
 .items-table .money.zero { color: var(--t-soft); }
 .items-table .no-price .c-price { font-size: 15px; color: var(--t-soft); }
-.items-table tfoot td { padding: 20px 16px 24px; border-top: 0; font-weight: 700; font-size: 20px; color: var(--t-ink); background: linear-gradient(#f1f2f4, #dfe2e6); box-shadow: inset 0 3px 0 #2b2e34; }
-.items-table tfoot td:last-child, .items-table .c-total .money:not(.zero) { color: var(--t-pick); }
+/* the bottom of the table: the chosen items, and under all of them the total with its price beside it */
+.items-table tfoot { background: linear-gradient(#f1f2f4, #dfe2e6); box-shadow: inset 0 3px 0 #2b2e34; }
+.items-table tfoot td { border-top: 0; color: var(--t-ink); }
+.items-table tfoot tr[hidden] { display: none; }
+.items-table tfoot .cart-row td { padding: 24px 24px 4px; }
+.items-table tfoot .total-row td { padding: 20px 24px 32px; }
+.total-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 20px; padding: 14px 20px; border-radius: 12px; color: #fff; background: linear-gradient(var(--heat-hi), var(--t-pick)); box-shadow: inset 0 1px 0 #4fb793, 0 6px 0 var(--heat-side), 0 16px 24px rgba(20,24,30,.18); }
+.total-bar > span { font-size: 22px; font-weight: 700; }
+.total-bar strong { font-size: 30px; line-height: 1.3; }
+.items-table .total-bar .money, .items-table .total-bar .money.zero { color: #fff; }
+.total-bar strong .cur { display: inline; font-size: 17px; font-weight: 600; opacity: 1; }
+.items-table .c-total .money:not(.zero) { color: var(--t-pick); }
 /* what the customer chose, next to the grand total */
-.cart-cell { display: flex; align-items: center; gap: 40px; }
-.cart-list { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; font-size: 16px; font-weight: 600; line-height: 1.5; border-radius: 12px; background: #fff; }
+.cart-list { list-style: none; margin: 0; padding: 0; font-size: 16px; font-weight: 600; line-height: 1.5; border-radius: 12px; background: #fff; }
 .cart-list:not(:empty) { padding: 4px 16px; box-shadow: 0 0 0 1px #d3d7dc, 0 5px 0 #b9bec5, 0 14px 22px rgba(20,24,30,.12); }
 .cart-list li { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto 34px; align-items: center; gap: 14px; padding: 11px 0; text-align: start; }
 .cart-list li + li { border-top: 1px solid #e3e5e8; }
@@ -222,7 +231,6 @@ select option { background: var(--deep); color: var(--ink); }
     .items-table th:nth-child(4) { width: 19%; }
     .items-table th:nth-child(5) { width: 14%; }
     .items-table th:nth-child(n+2), .items-table td:not(.c-name) { text-align: center; }
-    .items-table tfoot td:first-child { text-align: start; }
     .items-table thead th { position: sticky; top: 70px; z-index: 2; background: #fff; box-shadow: 0 5px 9px rgba(20,24,30,.2); }
 }
 
@@ -312,12 +320,15 @@ html[dir="rtl"] input[dir="ltr"] { text-align: right; }
     .items-table .c-price { font-size: 18px; }
     .qty-btn { width: 48px; height: 44px; }
     .qty-input { width: 76px; height: 46px; }
-    .items-table tfoot tr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 18px 16px 22px; background: linear-gradient(#f1f2f4, #dfe2e6); border-top: 3px solid #2b2e34; }
-    .items-table tfoot td { width: auto; padding: 0; background: none; box-shadow: none; }
+    .items-table tfoot { border-top: 3px solid #2b2e34; box-shadow: none; }
+    .items-table tfoot td { display: block; }
     .items-table tfoot td::before { content: none; }
-    .items-table tfoot td:first-child, .cart-cell { display: contents; }
-    .cart-list { order: 1; flex: 0 0 100%; }                          /* under the total, full width */
-    .cart-list:not(:empty) { margin-top: 14px; }
+    .items-table tfoot .cart-row td { padding: 16px 16px 4px; }
+    .items-table tfoot .total-row td { padding: 18px 16px 28px; }
+    .total-bar { justify-content: space-between; gap: 4px 10px; padding-inline: 16px; }
+    .total-bar > span { font-size: 20px; }
+    .total-bar strong { font-size: 22px; }
+    .total-bar strong .cur { font-size: 15px; }
     .cart-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
     .cart-list li { position: relative; }
     .cart-remove, .cart-remove:active { position: absolute; top: 2px; inset-inline-end: -12px; width: 44px; height: 44px; }
@@ -325,6 +336,7 @@ html[dir="rtl"] input[dir="ltr"] { text-align: right; }
     .cart-list .qty-btn { width: 44px; height: 42px; }
     .cart-list .qty-input { height: 44px; }
 }
+@media (max-width: 380px) { .cart-list .add-ctl { gap: 5px; } .cart-list .qty-btn { width: 37px; } .cart-list .qty-input { width: 54px; padding: 0; } }   /* small phones: room for the price */
 @media (max-width: 420px) { .search-form { flex-direction: column; } .my-actions > * { width: 100%; } }
 
 @media (prefers-reduced-motion: reduce) {
