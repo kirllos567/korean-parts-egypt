@@ -362,3 +362,6 @@ tr.struck td{color:var(--muted);text-decoration:line-through}tr.struck td:last-c
 .btn[class*="st-"]:hover { background: var(--st); color: var(--st-text, #fff); filter: brightness(.88); }
 .st-row { display: flex; flex-wrap: wrap; gap: 8px; }
 h1 .tag { font-size: .95rem; padding: 4px 12px; vertical-align: middle; }
+
+/* order rows: the whole row opens the order */
+.row-link{cursor:pointer}.row-link:hover td{background:#eef4ff}.row-link:active td{background:#dfe9fb}

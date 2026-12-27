@@ -97,6 +97,11 @@ export const dashboard = guard(async (params) => {
 });
 
 // ---------------------------------------------------------------- orders list
+// Attributes for a table row that opens an order wherever it is pressed. Links and buttons inside keep their own job; selecting text (to copy a phone) does not open it.
+const orderRow = (id) => ({ class: "row-link", onclick: (e) => {
+  if (e.target.closest("a, button") || String(getSelection())) return;
+  if (e.metaKey || e.ctrlKey) window.open("#/admin/order/" + id, "_blank"); else go("#/admin/order/" + id);
+} });
 export const orders = guard(async (params) => {
   const f = { q: params.get("q") || "", c: params.get("c") || "", status: params.get("status") || "", pay: params.get("pay") || "", from: params.get("from") || "", to: params.get("to") || "" };
   const clean = (v) => v.replace(/[,()%*\\"'`;]/g, "");
@@ -116,8 +121,8 @@ export const orders = guard(async (params) => {
     h("button", { class: "btn" }, z("show")), h("a", { class: "btn ghost", href: "#/admin/orders" }, t("clear")));
   const cols = [[z("order_no"), "number"], [t("date"), (o) => o.created_at], [z("customer"), "full_name"], [z("phone"), "phone"], [z("total"), "total"], [z("paid"), "amount_paid"], [z("balance"), "balance"], [z("ord_status"), "status"], [z("pay_status"), "payment_status"]];
   return shell("orders", h("h1", {}, a("orders")), form, exportBtn(z("export"), () => downloadCsv("orders", cols, data)),
-    data.length ? table([z("order_no"), t("date"), z("customer"), z("phone"), z("total"), z("paid"), z("balance"), z("ord_status"), z("pay_status")], data.map((o) => h("tr", {},
-      h("td", {}, h("a", { href: "#/admin/order/" + o.id }, bdi(o.number))), h("td", {}, when(o.created_at)), h("td", {}, h("a", { href: "#/admin/customer/" + o.customer_id }, o.full_name)), h("td", {}, bdi(o.phone)),
+    data.length ? table([z("order_no"), t("date"), z("customer"), z("phone"), z("total"), z("paid"), z("balance"), z("ord_status"), z("pay_status")], data.map((o) => h("tr", orderRow(o.id),
+      h("td", {}, h("a", { href: "#/admin/order/" + o.id }, bdi(o.number))), h("td", {}, when(o.created_at)), h("td", {}, o.full_name), h("td", {}, bdi(o.phone)),
       h("td", {}, EGP(o.total)), h("td", {}, EGP(o.amount_paid)), h("td", {}, EGP(o.balance)), h("td", {}, statusTag(o.status)), h("td", {}, payTag(o.payment_status))))) : h("p", { class: "muted" }, z("none")));
 });
 
@@ -373,7 +378,7 @@ export const customerDetail = guard(async (id) => {
     num(c.outstanding) > 0 && h("p", {}, h("button", { class: "btn red", onclick: () => accBox.replaceChildren(accountPaymentForm(c, () => route(), () => accBox.replaceChildren())) }, z("acct_pay") + " (" + EGP(c.outstanding) + ")")), accBox, form,
     h("h2", {}, z("statement")), statementTable(os, pays),
     h("h2", {}, z("order_hist")), exportBtn(z("export"), () => downloadCsv("customer-" + c.code, cols, os)),
-    os.length ? table([z("order_no"), t("date"), z("total"), z("paid"), z("balance"), z("ord_status"), z("pay_status"), ""], os.map((o) => h("tr", {}, h("td", {}, h("a", { href: "#/admin/order/" + o.id }, bdi(o.number))), h("td", {}, when(o.created_at)), h("td", {}, EGP(o.total)), h("td", {}, EGP(o.amount_paid)), h("td", {}, EGP(o.balance)),
+    os.length ? table([z("order_no"), t("date"), z("total"), z("paid"), z("balance"), z("ord_status"), z("pay_status"), ""], os.map((o) => h("tr", orderRow(o.id), h("td", {}, h("a", { href: "#/admin/order/" + o.id }, bdi(o.number))), h("td", {}, when(o.created_at)), h("td", {}, EGP(o.total)), h("td", {}, EGP(o.amount_paid)), h("td", {}, EGP(o.balance)),
       h("td", {}, statusTag(o.status)), h("td", {}, payTag(o.payment_status)), h("td", {}, h("a", { class: "btn ghost small-btn", href: "#/admin/invoice/" + o.id + "?lang=" + lang }, z("invoice")))))) : h("p", { class: "muted" }, z("none")),
     h("h2", {}, z("pay_hist")), open.length ? h("div", { class: "inline" }, field(z("pick_order"), pickOrder), h("button", { class: "btn red", onclick: () => { const o = open.find((x) => String(x.id) === pickOrder.value); payBox.replaceChildren(paymentForm(o, () => route(), () => payBox.replaceChildren())); } }, z("record"))) : h("p", { class: "muted" }, z("no_open")), payBox,
     pays.length ? table([t("date"), z("order_no"), z("method"), z("amount"), z("ref")], pays.map((p) => h("tr", {}, h("td", {}, day(p.paid_at)), h("td", {}, h("a", { href: "#/admin/order/" + p.order_id }, bdi((os.find((x) => x.id === p.order_id) || {}).number))), h("td", {}, z(p.method), p.kind === "reversal" && " · " + z("reversal")), h("td", {}, EGP(p.amount)), h("td", {}, bdi(p.reference || "—"))))) : h("p", { class: "muted" }, z("none")));
