@@ -365,3 +365,14 @@ h1 .tag { font-size: .95rem; padding: 4px 12px; vertical-align: middle; }
 
 /* order rows: the whole row opens the order */
 .row-link{cursor:pointer}.row-link:hover td{background:#eef4ff}.row-link:active td{background:#dfe9fb}
+/* account statement: totals on a light blue block, then a navy-headed grid with blue amounts */
+.statement{max-width:820px;font-variant-numeric:tabular-nums}
+.statement table{width:100%;border-collapse:collapse;background:#fff}
+.statement th,.statement td{border:1px solid #c3c7ce;padding:10px 14px;text-align:center}
+.statement .st-sum{width:auto;min-width:min(100%,410px);margin-block:10px 18px}
+.statement .st-sum th,.statement .st-sum td{background:#d9e1f2;color:#111;font-weight:800;font-size:1.15rem;text-align:start}
+.statement .st-sum tr:last-child td{color:var(--red)}
+.statement .table{border:0}
+.statement thead th{background:#22365f;color:#fff;font-weight:700}
+.statement .st-num{color:#0b2fd0;font-weight:700}.statement .st-num small{display:block;color:var(--muted);font-weight:400}
+@media (max-width:640px){.statement th,.statement td{padding:9px 6px;font-size:.9rem}.statement .st-sum th,.statement .st-sum td{font-size:1rem}}
