@@ -260,6 +260,12 @@ function buildQtyControl(p, totalCell) {
     minus.addEventListener("click", () => setQty(p, now() - 1));
     plus.addEventListener("click", () => setQty(p, now() + 1));
     input.addEventListener("change", () => setQty(p, parseInt(input.value, 10)));
+    // Tapping the box: a 0 disappears, any other number is selected, so what is typed replaces it. Leaving it empty brings the number back.
+    input.addEventListener("focus", () => {
+        if (now() === 0) input.value = "";
+        else setTimeout(() => { if (document.activeElement === input) input.select(); });
+    });
+    input.addEventListener("blur", () => { input.value = String(now()); });
     box.append(minus, input, plus);
     return box;
 }
